@@ -1,0 +1,39 @@
+name: Build iOS IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate application icon
+        run: python3 scripts/generate_icon.py
+      - name: Show SDK version
+        run: xcodebuild -version && xcodebuild -showsdks
+      - name: Build for iPhone
+        run: |
+          set -euo pipefail
+          xcodebuild -project SangFilePro.xcodeproj -target SangFilePro -configuration Release -sdk iphoneos \
+            IPHONEOS_DEPLOYMENT_TARGET=16.0 ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CONFIGURATION_BUILD_DIR="$PWD/build" build
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          test -f build/SangFilePro.app/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' build/SangFilePro.app/Info.plist
+          mkdir -p Payload
+          ditto build/SangFilePro.app Payload/SangFilePro.app
+          zip -qry SangFilePro-iOS16-unsigned.ipa Payload
+          unzip -t SangFilePro-iOS16-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SangFilePro-iOS16-unsigned
+          path: SangFilePro-iOS16-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
