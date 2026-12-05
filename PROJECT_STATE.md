@@ -61,3 +61,5 @@ V3.2: verified CI run 47484800121 (11 HEX + 28 XCTest passed; ARM64 IPA artifact
 V3.4 candidate: feature/v3.4-package-library based on V3.3 candidate 7f5c2f7f5681e02d4339bdcb5115e97f77ce8df0. Do not merge before V3.3 is green and merged; rebase/integrate any V3.3 fixes. Catalog and two tests added, CI pending. Local annotations are not portable or authenticated; file changes invalidate the annotation match. Next V3.5 only after validation.
 
 V3.3 merged e37194aef49676d79cc8b1db73ff1cd72e6fe3dd; CI 47486467018, 41/41. V3.4 merged 295dc3bc661de7dcd2bf922e4b1c19c677a21439; CI 47486946942, 43/43, artifact 15918803094. V3.5 candidate feature/v3.5-safe-replacement: guarded replacement/restore and journal; tests added; CI not yet verified. Next V3.6 only after verification.
+
+V3.5 merged 98695bb00ef03dd6a0a84645d1a4605dd430b5e9; CI 47488046140, 46/46 (11 HEX + 35 XCTest), IPA artifact 15919377671. V3.5.1 candidate branch feature/v3.5.1-storage-pro adds app-owned cache inventory/selection/cleanup, HTTP cache, disk metrics, authorized folder tree, 3 tests. CI pending; no private app container access. Next V3.6 after validation.

@@ -72,3 +72,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.5 — Safe Data Replacement (candidate)
 - Shared and Workspace replacement UI: before/after snippets, hashes, explicit confirmation, verified backups, persistent per-operation recovery journal and conflict-aware restore. More restrictive document format checks. Three new regression tests; CI pending.
+
+## V3.5.1 — Storage Manager Pro (candidate)
+- Inventory of the app-owned Library/Caches and temporary directory; selectively delete eligible cache files with fingerprint checks and explicit confirmation. Framework/database cache files excluded; clear HTTP responses via URLCache.shared. Filesystem capacity/free space, observed change after cleanup, bounded tree view for authorized folders and hidden-file toggle. Three new regression tests; CI pending.

@@ -491,4 +491,45 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try SharedReplacement.validate(Data("not an image".utf8),ext:"png"))
         XCTAssertNoThrow(try SharedReplacement.validate(Data("plain text".utf8),ext:"txt"))
     }
+
+    func testStorageProSelectionAndManagedCacheProtection() throws {
+        let root = folder.appendingPathComponent("Caches",isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:false)
+        let chosen = root.appendingPathComponent("preview.cache")
+        let other = root.appendingPathComponent("other.cache")
+        let db = root.appendingPathComponent("cache.db")
+        let webkit = root.appendingPathComponent("WebKit",isDirectory:true)
+        try fm.createDirectory(at:webkit,withIntermediateDirectories:false)
+        let web = webkit.appendingPathComponent("managed.cache")
+        let document = folder.appendingPathComponent("document.txt")
+        for url in [chosen,other,db,web,document] { try Data("abc".utf8).write(to:url) }
+        let snapshot = try LocalAppCache.inspect(root,excludeManaged:true)
+        XCTAssertEqual(Set(snapshot.entries.map{$0.name}),Set(["preview.cache","other.cache"]))
+        let selected = snapshot.selecting(Set(snapshot.entries.filter{$0.name == "preview.cache"}.map{$0.url}))
+        let result = try LocalAppCache.clean(selected,allowedDirectory:root,excludeManaged:true)
+        XCTAssertEqual(result.count,1)
+        XCTAssertEqual(result.bytes,3)
+        XCTAssertFalse(fm.fileExists(atPath:chosen.path))
+        for url in [other,db,web,document] { XCTAssertTrue(fm.fileExists(atPath:url.path)) }
+    }
+
+    func testStorageProManagedCacheRecheckedAtDeletion() throws {
+        let root = folder.appendingPathComponent("Caches",isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:false)
+        let managed = root.appendingPathComponent("network.sqlite")
+        try Data("abc".utf8).write(to:managed)
+        let snapshot = try LocalAppCache.inspect(root)
+        XCTAssertEqual(snapshot.entries.count,1)
+        let result = try LocalAppCache.clean(snapshot,allowedDirectory:root,excludeManaged:true)
+        XCTAssertEqual(result.count,0)
+        XCTAssertEqual(result.skipped,1)
+        XCTAssertTrue(fm.fileExists(atPath:managed.path))
+    }
+
+    func testDeviceStorageReadingHasConsistentValues() throws {
+        let reading = try DeviceStorageReading.read(folder)
+        XCTAssertGreaterThan(reading.capacity,0)
+        XCTAssertGreaterThanOrEqual(reading.free,0)
+        XCTAssertLessThanOrEqual(reading.free,reading.capacity)
+    }
 }

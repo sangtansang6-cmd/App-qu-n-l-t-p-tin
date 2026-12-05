@@ -26,3 +26,5 @@ V3.1 — SangFile Package Manager: định dạng riêng .sangfile, xem trước
 V3.2 ưu tiên quản lý dung lượng và thư mục được chia sẻ; mã hóa gói hoãn tới phiên bản sau.
 
 V3.3 — authenticated package encryption (in development); V3.4 — Package Library; V3.5 — Safe Data Replacement; V3.6 — Advanced File Workbench; V3.7 — Storage Optimization; V3.8 — Dragon Premium UI; V3.9 — Stability & Performance; V4.0 — Dragon Pro. Each release requires CI and preservation of existing features.
+
+- V3.5.1 Storage Manager Pro: improve authorized folder visibility and app-owned cache cleanup before V3.6. No sandbox bypass.
