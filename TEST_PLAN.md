@@ -54,3 +54,5 @@ V3.2 regression: preserve changed-size and same-size changed cache content even 
 V3.4: XCTest catalog round trip, search, favorites/category, changed-file invalidation, metadata bounds and malformed catalog. Manual: select cover, import .sangfile, open encrypted and V1 gói, share/export, verify timestamps and category filter. Pending.
 
 V3.5: XCTest journal and restore roundtrip, changed target, modified backup, protected recovery folder, disguised executable and invalid image. Manual: Files provider read/write, preview, cancel, permission revoked, low disk, crash after journal write, recover by reselecting correct document. Pending.
+
+V3.5.1: XCTest selected file cleanup, framework/database exclusion during scan and cleanup, capacity/free-space consistency. Manual iPhone: select generated cache entries, cancel/confirm deletion, URLCache, empty cache, tree/hidden files from authorized Files folder, revoke permission, verify documents/backups/downloads untouched. No device verification yet.
