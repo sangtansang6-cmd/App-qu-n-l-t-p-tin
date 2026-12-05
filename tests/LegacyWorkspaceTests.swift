@@ -1,0 +1,87 @@
+import Foundation
+import XCTest
+@testable import SangFilePro
+
+final class LegacyWorkspaceTests: XCTestCase {
+    private let fm = FileManager.default
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        let documents = try XCTUnwrap(fm.urls(for: .documentDirectory, in: .userDomainMask).first)
+        folder = documents.appendingPathComponent("Workspace", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        if let folder, fm.fileExists(atPath: folder.path) {
+            try fm.removeItem(at: folder)
+        }
+    }
+
+    func testExistingWorkspaceAndFavoritesSurviveReopening() throws {
+        let oldFile = folder.appendingPathComponent("sổ tay.txt")
+        let original = Data("Dữ liệu đã lưu".utf8)
+        try original.write(to: oldFile)
+        let key = folder.lastPathComponent + "/" + oldFile.lastPathComponent
+        let defaults = UserDefaults.standard
+        let savedFavorites = defaults.object(forKey: "favorites")
+        defer { defaults.set(savedFavorites, forKey: "favorites") }
+        defaults.set([key], forKey: "favorites")
+
+        let reopened = Workspace()
+        reopened.go(folder)
+        XCTAssertEqual(reopened.entries.map(\.name), [oldFile.lastPathComponent])
+        XCTAssertEqual(reopened.favoriteEntries().map(\.name), [oldFile.lastPathComponent])
+        XCTAssertEqual(try Data(contentsOf: oldFile), original)
+        reopened.clipboard = oldFile
+        reopened.paste()
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("sổ tay (2).txt")), original)
+        XCTAssertEqual(try Data(contentsOf: oldFile), original)
+    }
+
+    func testZipRoundTripAndListing() throws {
+        let source = folder.appendingPathComponent("Docs", isDirectory: true)
+        try fm.createDirectory(at: source, withIntermediateDirectories: false)
+        let data = Data((0..<4096).map { UInt8(truncatingIfNeeded: $0) })
+        try data.write(to: source.appendingPathComponent("ảnh.bin"))
+        let zip = folder.appendingPathComponent("Docs.zip")
+        try ArchiveTools.pack(source, to: zip)
+        let listing = try ArchiveTools.inspect(zip)
+        XCTAssertTrue(listing.paths.contains("Docs/ảnh.bin"))
+        XCTAssertEqual(listing.bytes, UInt64(data.count))
+        let output = folder.appendingPathComponent("restored", isDirectory: true)
+        try ArchiveTools.unpack(zip, to: output)
+        XCTAssertEqual(try Data(contentsOf: output.appendingPathComponent("Docs/ảnh.bin")), data)
+        XCTAssertEqual(try Data(contentsOf: source.appendingPathComponent("ảnh.bin")), data)
+    }
+
+    func testBinaryPlistEditingPreservesFormatAndBackup() throws {
+        try checkPlist(.binary)
+    }
+
+    func testXMLPlistEditingPreservesFormatAndBackup() throws {
+        try checkPlist(.xml)
+    }
+
+    private func checkPlist(_ format: PropertyListSerialization.PropertyListFormat) throws {
+        let file = folder.appendingPathComponent("settings.plist")
+        let initial: [String: Any] = ["values": [42, 17], "active": true]
+        let original = try PropertyListSerialization.data(fromPropertyList: initial, format: format, options: 0)
+        try original.write(to: file)
+        var detected = PropertyListSerialization.PropertyListFormat.xml
+        let object = try PropertyListSerialization.propertyList(from: original, options: [], format: &detected)
+        var count = 0
+        var root = try PlistNode.decode(object, count: &count)
+        try root.modify([.key("values"), .index(1)]) { $0 = try PlistNode.make(.integer, text: "81") }
+        let edited = try PropertyListSerialization.data(fromPropertyList: root.foundation, format: detected, options: 0)
+        try BackupWrite.save(edited, to: file, store: Workspace(), original: original)
+        let committed = try Data(contentsOf: file)
+        let decoded = try PropertyListSerialization.propertyList(from: committed, options: [], format: &detected)
+        let values = try XCTUnwrap(decoded as? [String: Any])
+        XCTAssertEqual(detected, format)
+        XCTAssertEqual(values["values"] as? [Int], [42, 81])
+        XCTAssertEqual(values["active"] as? Bool, true)
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("settings.plist.bak")), original)
+    }
+}

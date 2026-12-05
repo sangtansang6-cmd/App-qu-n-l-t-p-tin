@@ -1,0 +1,11 @@
+# Bảo mật tập tin
+
+Chỉ xử lý tập tin do người dùng nhập hoặc tạo trong Workspace. Khi nhập từ Tệp, giới hạn thời gian sử dụng URL được cấp quyền vào thao tác sao chép. Khi chia sẻ, người dùng chọn đích qua giao diện iOS.
+
+- Kiểm tra URL nguồn, thư mục đích và symlink trước khi thao tác. Đường dẫn đã chuẩn hóa phải thuộc đúng gốc Workspace. Không đọc bộ nhớ tiến trình khác hoặc yêu cầu vượt sandbox.
+- Khi giải nén, kiểm tra từng thành phần đường dẫn, loại mục, tên trùng sau chuẩn hóa, số mục, tổng byte thực ghi và CRC. V1.2 giới hạn 5.000 mục, 512 MiB, tối đa 64 thành phần đường dẫn. Chỉ công bố thư mục đích sau khi tất cả các mục hợp lệ.
+- Ghi dữ liệu đã sửa vào đích qua thao tác thay thế an toàn. Tạo bản sao gốc riêng cho mỗi lần lưu. Nếu phát hiện thay đổi ngoài phiên chỉnh HEX hoặc PLIST dạng cây, yêu cầu mở lại tập tin.
+- SHA-256 và SHA-512 giúp đối chiếu chính xác nội dung khi có mã tham chiếu đáng tin cậy. Việc nhận dạng định dạng chỉ dựa trên một số byte đặc trưng.
+- Giữ ZIPFoundation ở phiên bản cụ thể. Khi đổi phiên bản, rà soát thay đổi upstream và chạy lại các ca ZIP/IPA. Workflow build IPA chưa ký chỉ cần quyền đọc mã nguồn. Chứng chỉ, mật khẩu và khóa API thuộc kho bí mật của chủ dự án.
+
+Khi báo lỗi liên quan tập tin nhạy cảm, ghi lại phiên bản, thao tác và hậu quả bằng dữ liệu mẫu. Liên hệ riêng với chủ dự án Tấn Sang trước khi chia sẻ tập tin thực.

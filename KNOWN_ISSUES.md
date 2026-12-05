@@ -1,0 +1,13 @@
+# Các giới hạn và vấn đề đã biết
+
+| Thành phần | Hành vi quan sát từ mã V1.2 | Ảnh hưởng |
+| --- | --- | --- |
+| Yêu thích | Đổi tên hoặc di chuyển tệp không cập nhật khóa đường dẫn tương đối đã lưu. | Mục có thể biến mất khỏi tab Yêu thích. Có thể đánh dấu lại ở đường dẫn mới. |
+| Hiệu năng Workspace | Quét dung lượng, nhập tệp và dán bản sao thực hiện đồng bộ từ giao diện. | Workspace nhiều mục hoặc tệp lớn có thể làm chậm thao tác. Chưa có số đo trên iPhone 8 Plus. |
+| Soạn văn bản | Trình văn bản không đối chiếu bản gốc lúc lưu như trình PLIST dạng cây. | Chỉnh cùng tệp trong ứng dụng Tệp có thể dẫn đến xung đột. Có bản sao tại thời điểm lưu. |
+| Tải dữ liệu PLIST | Menu lọc theo kích thước đã ghi nhận. Khi mở, trình cây đọc vào RAM trước khi so giới hạn 2.000.000 byte. | Tệp tăng kích thước giữa hai bước có thể dùng thêm bộ nhớ. |
+| Khôi phục | Chức năng xóa hiện yêu cầu xác nhận xóa vĩnh viễn. | Thùng rác và khôi phục toàn Workspace thuộc kế hoạch V1.4. |
+
+Trạng thái kiểm thử iOS và artifact theo từng commit được ghi trong PROJECT_STATE.md.
+
+Khi lưu HEX, cần đủ chỗ cho cả bản sao gốc và tệp tạm, tương đương khoảng hai lần kích thước tệp. Lịch sử của một phiên chứa tối đa 65.536 thao tác đã áp dụng. Mẫu tìm kiếm dài tối đa 65.536 byte.

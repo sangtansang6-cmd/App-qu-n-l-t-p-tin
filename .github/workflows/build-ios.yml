@@ -1,20 +1,41 @@
 name: Build iOS IPA
 on:
   push:
-    branches: [main]
+    branches: [main, feature/v1.3-hex-editor]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Generate application icon
         run: python3 scripts/generate_icon.py
       - name: Show SDK version
         run: xcodebuild -version && xcodebuild -showsdks
+      - name: Run HEX editor and analyzer tests
+        run: |
+          set -euo pipefail
+          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library \
+            Sources/HexSession.swift Sources/FileAnalyzer.swift tests/HexFeatureTests.swift \
+            -o "$RUNNER_TEMP/HexFeatureTests"
+          "$RUNNER_TEMP/HexFeatureTests"
+      - name: Test existing Workspace, ZIP and PLIST on iPhone Simulator
+        run: |
+          set -euo pipefail
+          simulator=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for runtime, group in devices.items()
+                     if ".iOS-" in runtime for d in group if d["name"].startswith("iPhone")))
+          ')
+          xcodebuild test -project SangFilePro.xcodeproj -scheme SangFilePro -configuration Debug \
+            -destination "platform=iOS Simulator,id=$simulator" -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/LegacyDerivedData" \
+            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES \
+            -resultBundlePath "$RUNNER_TEMP/LegacyRegression.xcresult"
       - name: Build for iPhone
         run: |
           set -euo pipefail
@@ -22,18 +43,32 @@ jobs:
             IPHONEOS_DEPLOYMENT_TARGET=16.0 ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CONFIGURATION_BUILD_DIR="$PWD/build" build
-      - name: Package unsigned IPA
+      - name: Package and verify unsigned IPA
         run: |
           set -euo pipefail
-          test -f build/SangFilePro.app/Info.plist
-          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' build/SangFilePro.app/Info.plist
           mkdir -p Payload
           ditto build/SangFilePro.app Payload/SangFilePro.app
-          zip -qry SangFilePro-V1.2-iOS16-unsigned.ipa Payload
-          unzip -t SangFilePro-V1.2-iOS16-unsigned.ipa
+          ipa=SangFilePro-V1.3-iOS16-unsigned.ipa
+          zip -qry "$ipa" Payload
+          unzip -t "$ipa"
+          unzip -q "$ipa" -d "$RUNNER_TEMP/ipa-check"
+          app="$RUNNER_TEMP/ipa-check/Payload/SangFilePro.app"
+          info="$app/Info.plist"
+          plutil -lint "$info"
+          value() { /usr/libexec/PlistBuddy -c "Print :$1" "$info"; }
+          test "$(value CFBundleIdentifier)" = vn.sangfile.pro
+          test "$(value MinimumOSVersion)" = 16.0
+          test "$(value CFBundleShortVersionString)" = 1.3
+          test "$(value CFBundleVersion)" = 4
+          executable="$app/$(value CFBundleExecutable)"
+          test -x "$executable"
+          test "$(lipo -archs "$executable")" = arm64
+          test ! -e "$app/embedded.mobileprovision"
+          test ! -e "$app/_CodeSignature"
+          shasum -a 256 "$ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: SangFilePro-V1.2-iOS16-unsigned
-          path: SangFilePro-V1.2-iOS16-unsigned.ipa
+          name: SangFilePro-V1.3-iOS16-unsigned
+          path: SangFilePro-V1.3-iOS16-unsigned.ipa
           if-no-files-found: error
           retention-days: 14

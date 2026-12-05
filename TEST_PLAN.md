@@ -1,0 +1,20 @@
+# Kế hoạch kiểm thử
+
+Chạy bộ kiểm thử dịch vụ bằng lệnh ở BUILD_GUIDE.md. Ghi số ca chạy, đạt và lỗi theo đầu ra của runner. Build IPA xác nhận việc biên dịch cho thiết bị. Kiểm tra tương tác, cập nhật tại chỗ và mức dùng RAM cần kết quả chạy riêng.
+
+| Nhóm | Cách kiểm tra và kết quả mong đợi |
+| --- | --- |
+| HEX và ASCII | Mở tệp rỗng, một byte, nhiều trang và trang cuối thiếu byte. Đối chiếu địa chỉ, byte và ASCII với hexdump, kiểm tra byte ngoài vùng in được. |
+| Tìm kiếm | Tìm chữ tiếng Việt UTF-8, mẫu HEX chứa byte 00 và mẫu qua ranh giới khối đọc. Thử mẫu sai, kết quả cuối tệp, mẫu vắng mặt và tìm tiếp. |
+| Chỉnh và lưu | Thay byte đầu/cuối, hoàn tác, làm lại và sửa sau hoàn tác. Mở lại sau lưu, so sánh từng byte của bản sao với tệp gốc. Thử tệp bị thay đổi hoặc lỗi ghi trước khi lưu. |
+| Phân tích | Kiểm tra mẫu định dạng đã biết, tệp chưa rõ định dạng và tệp rỗng. Đối chiếu với shasum -a 256 và shasum -a 512. |
+| Biên Workspace | Kiểm tra tệp thường, thư mục, URL ngoài Workspace, liên kết tượng trưng và tên trùng. Dữ liệu ngoài phạm vi phải được bảo toàn. |
+| Hồi quy V1.0 | Tạo, nhập, sao chép, dán, di chuyển, đổi tên, đánh dấu yêu thích, tìm kiếm, Quick Look, xuất, chỉnh văn bản và xác nhận xóa trên dữ liệu thử. |
+| Hồi quy V1.1 | Nén/giải nén bộ tệp mẫu, so byte sau giải nén, đọc Bundle ID trong IPA. Xác nhận lỗi với gói hỏng và gói vượt giới hạn. |
+| Hồi quy V1.2 | Sửa PLIST dạng XML và binary, đổi tên khóa, chỉnh mảng, đóng khi chưa lưu, kiểm tra bản sao và xung đột với thay đổi bên ngoài. |
+| Cập nhật | Ở V1.2, tạo dữ liệu, ghi mã băm và đánh dấu yêu thích. Cài đè bản ký hợp lệ cùng định danh, kiểm tra lại thư mục, mã băm và mục yêu thích. |
+| Thiết bị | Trên iPhone 8 Plus iOS 16, kiểm tra giao diện sáng/tối, xoay màn hình, cỡ chữ lớn, nhập bàn phím và thao tác với tệp lớn. Dùng Instruments đo độ trễ và bộ nhớ trước/sau khi đóng trình sửa. |
+
+Mỗi lỗi cần kèm commit, thao tác, dữ liệu thử, kết quả mong đợi và thực tế. Ghi riêng các ca chưa chạy.
+
+GitHub Actions còn chạy bốn XCTest trong tests/LegacyWorkspaceTests.swift trên iPhone Simulator. Các ca này dùng Workspace, ArchiveTools, PlistNode và BackupWrite của ứng dụng để kiểm tra mở lại dữ liệu cũ, sao chép tập tin, khôi phục nội dung ZIP và giữ định dạng cùng bản sao khi sửa PLIST.
