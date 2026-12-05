@@ -159,8 +159,10 @@ struct PackageLibraryView: View {
                                 if let data = note.cover,let image = UIImage(data:data) {
                                     Image(uiImage:image).resizable().scaledToFill().frame(width:48,height:48).clipShape(RoundedRectangle(cornerRadius:9))
                                 } else {
-                                    Image(systemName:item.encrypted ? "lock.doc.fill":"archivebox.fill")
-                                        .font(.title2).foregroundColor(.accentColor).frame(width:48,height:48)
+                                    ZStack(alignment:.bottomTrailing) {
+                                        DragonFileGlyph(item:item.entry,size:48)
+                                        if item.encrypted { Image(systemName:"lock.fill").font(.caption2).padding(4).foregroundColor(.white).background(DragonPalette.navy,in:Circle()) }
+                                    }
                                 }
                                 VStack(alignment:.leading,spacing:3) {
                                     Text(note.title.isEmpty ? item.entry.name : note.title).font(.headline)
