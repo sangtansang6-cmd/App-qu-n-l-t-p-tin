@@ -160,6 +160,7 @@ struct FileDetailsView: View {
                 }
                 if !item.folder {
                     Section("Kiểm tra toàn vẹn") {
+                        NavigationLink { AdvancedWorkbenchView(item:item,root:root) } label:{Label("Phân tích & so sánh chuyên sâu",systemImage:"doc.text.magnifyingglass")}
                         if let hash = hash { Text(hash).font(.system(.caption,design:.monospaced)).textSelection(.enabled) }
                         Button("Tính SHA-256") { calculate() }.disabled(busy)
                     }
