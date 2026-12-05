@@ -21,3 +21,6 @@ Mở Actions, chọn Build iOS IPA và Run workflow. Tải artifact sau khi buil
 Nhấn giữ một tập tin trong tab **Tập tin** rồi chọn **Chỉnh sửa HEX và phân tích**. Đọc vị trí byte, đối chiếu HEX với ASCII, tìm chuỗi UTF-8 hoặc tìm byte theo HEX. Chọn byte để sửa, hoàn tác hoặc làm lại trước khi lưu. Khi lưu, ứng dụng tạo bản sao của dữ liệu gốc. Chọn **Đọc thông tin và tính mã băm** để xem định dạng nhận biết được và mã SHA-256/SHA-512 của nội dung đã lưu trên đĩa.
 
 [Hướng dẫn build và cập nhật](BUILD_GUIDE.md) · [Trạng thái kiểm chứng](PROJECT_STATE.md) · [Giới hạn đã biết](KNOWN_ISSUES.md)
+
+## V4.0 — Dragon Pro Edition (release candidate)
+Quản lý tập tin độc lập với nhận diện Dragon Signature, dành cho iOS 16+. Tính năng: Workspace, nguồn thư mục được cấp quyền, tải HTTPS, ZIP/IPA preview, HEX/ASCII, JSON/XML/PLIST, kiểm tra SHA-256/SHA-512, thư viện .sangfile V1/V2, mã hóa AES-256-GCM, sao lưu và khôi phục, thay thế tài liệu an toàn, thống kê dung lượng và dọn cache riêng. Cài đặt → Kiểm tra hệ thống và Hướng dẫn sử dụng. Không truy cập container riêng của ứng dụng khác. IPA chưa ký; kiểm tra CI của đúng commit trước khi sử dụng.
