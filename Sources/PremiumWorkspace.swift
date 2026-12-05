@@ -142,11 +142,7 @@ struct WorkspaceDashboard: View {
             List {
                 Section("Workspace") {
                     if let scan = scan {
-                        VStack(alignment:.leading,spacing:10) {
-                            Label("Dung lượng tập tin",systemImage:"internaldrive").font(.subheadline)
-                            Text(sizeText(scan.bytes)).font(.system(size:36,weight:.bold,design:.rounded))
-                            Text("\(scan.entries.count) mục" + (scan.limited ? " · kết quả giới hạn" : "")).font(.caption)
-                        }.foregroundColor(.primary).frame(maxWidth:.infinity,alignment:.leading).padding(16).background(Color.blue.opacity(0.12),in:RoundedRectangle(cornerRadius:18))
+                        DragonHero(subtitle:"WORKSPACE",value:sizeText(scan.bytes),detail:"\(scan.entries.count) mục" + (scan.limited ? " · kết quả giới hạn" : ""))
                         ForEach(FileCategory.allCases.filter{$0 != .all}) { kind in LabeledContent(kind.rawValue,value:String(scan.counts[kind,default:0])) }
                     } else { ProgressView("Đang thống kê…") }
                 }
