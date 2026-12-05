@@ -56,6 +56,7 @@ enum ReplacementHistory {
     static func records(_ root:URL) throws -> [ReplacementRecord] {
         let dir = try directory(root)
         let urls = try fm.contentsOfDirectory(at:dir,includingPropertiesForKeys:nil).filter{$0.pathExtension == "json"}
+        guard urls.count <= 5000 else { throw SharedReplaceError.limit }
         var records:[ReplacementRecord] = []
         for url in urls {
             guard WorkbenchFiles.within(url,dir), (try? WorkbenchFiles.kind(url)) == .typeRegular,
@@ -134,6 +135,7 @@ enum SharedReplacement {
     }
     static func preview(_ source:URL,target:URL,root:URL) throws -> SharedReplacePreview {
         guard matching(source,target) else { throw SharedReplaceError.format }
+        guard !WorkbenchFiles.within(target,root.appendingPathComponent("External Backups",isDirectory:true)) else { throw SharedReplaceError.invalid }
         guard source.standardizedFileURL.resolvingSymlinksInPath() != target.standardizedFileURL.resolvingSymlinksInPath() else { throw SharedReplaceError.sameFile }
         let data = try sourceData(source,root:root)
         return try WorkbenchFiles.coordinated(target) { readable in
@@ -145,6 +147,7 @@ enum SharedReplacement {
     // Only called with a destination selected through the system document picker.
     static func replace(_ source:URL,target:URL,root:URL,expected:SharedReplacePreview,requireScope:Bool = true) throws -> URL {
         guard matching(source,target) else { throw SharedReplaceError.format }
+        guard !WorkbenchFiles.within(target,root.appendingPathComponent("External Backups",isDirectory:true)) else { throw SharedReplaceError.invalid }
         guard source.standardizedFileURL.resolvingSymlinksInPath() != target.standardizedFileURL.resolvingSymlinksInPath() else { throw SharedReplaceError.sameFile }
         let data = try sourceData(source,root:root)
         guard hash(data) == expected.sourceHash else { throw SharedReplaceError.changed }
