@@ -32,3 +32,5 @@ V2.1: thêm 3 XCTest cho JSON, XML bảo toàn nội dung, tìm/thay, undo/redo 
 V2.2: kiểm thử nhập thư mục, tệp ẩn, từ chối liên kết tượng trưng, thay thế lưu bản gốc và từ chối xung đột. Cần kiểm thử picker của iCloud/Files và thiết bị thật.
 
 V2.3: kiểm tra thành phần đường dẫn và symlink; cần kiểm thử picker, lưu quyền qua mở lại app, iCloud, thu hồi quyền và sao chép thực tế.
+
+V2.4 thêm kiểm thử nhóm trùng, giới hạn băm, bỏ qua backup, từ chối chọn tất cả và tệp đã thay đổi. Cần thử thao tác UI, phục hồi và cache thực tế.
