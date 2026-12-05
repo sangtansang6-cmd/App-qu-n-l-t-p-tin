@@ -31,3 +31,5 @@ V3.9: disk preflight advisory; actual writes may fail if free space changes. Agg
 V4.0 candidate: physical-device installation, UI and performance validation are not completed. Existing launcher icon uses the previously supplied low-resolution source. Diagnostics are local observations, not a security certification. No other-app private container enumeration/cache deletion. No guarantee of data recovery after uninstall or abrupt termination. Package metadata and format limits from previous versions remain. CI pending at candidate creation.
 
 V4.1: internal listing is read-only and capped at 2,000 visited items per directory; external providers may omit hidden files or revoke access. No enumeration of installed apps, no access to other apps' private containers. No physical device validation yet.
+
+V4.2 searches Workspace names/metadata, not file contents, and does not index other apps. Saved presets store criteria locally, not file copies. Results may become stale if files change; rescan after editing. Search is limited to 20,000 visited entries and 500 displayed results. CI/device checks pending.
