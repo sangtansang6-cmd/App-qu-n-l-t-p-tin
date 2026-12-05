@@ -454,8 +454,9 @@ struct TextEditorView: View {
     @State private var text = ""
     @State private var issue: String? = nil
     @State private var loaded = false
-    var body: some View { NavigationStack { Group {if let issue = issue {Text(issue).padding()} else {TextEditor(text:$text).font(.system(.body,design:.monospaced)).autocorrectionDisabled().padding(8)} }.navigationTitle(item.name).navigationBarTitleDisplayMode(.inline).toolbar {ToolbarItem(placement:.cancellationAction){Button("Đóng"){dismiss()}}; ToolbarItem(placement:.confirmationAction){Button("Lưu"){save()}.disabled(!loaded)} } }.onAppear {do {let data = try Data(contentsOf:item.url); guard let s = String(data:data,encoding:.utf8) else {issue = "Chỉ hỗ trợ tệp văn bản UTF-8. PLIST nhị phân không được chỉnh sửa."; return}; text = s; loaded = true} catch {issue = error.localizedDescription}} }
-    func save() {do {guard store.valid(item.url) else {return}; let data = Data(text.utf8); let ext = item.url.pathExtension.lowercased(); if ext == "json" { _ = try JSONSerialization.jsonObject(with:data,options:.fragmentsAllowed) }; if ext == "plist" || ext == "mobileconfig" { _ = try PropertyListSerialization.propertyList(from:data,options:[],format:nil) }; if ext == "xml" { let parser = XMLParser(data:data); parser.shouldResolveExternalEntities = false; guard parser.parse() else { throw parser.parserError ?? PlistIssue.invalid } }; try BackupWrite.save(data,to:item.url,store:store); store.refresh(); dismiss()} catch {store.message = "Không lưu được: " + error.localizedDescription} }
+    @State private var original:Data?
+    var body: some View { NavigationStack { Group {if let issue = issue {Text(issue).padding()} else {TextEditor(text:$text).font(.system(.body,design:.monospaced)).autocorrectionDisabled().padding(8)} }.navigationTitle(item.name).navigationBarTitleDisplayMode(.inline).toolbar {ToolbarItem(placement:.cancellationAction){Button("Đóng"){dismiss()}}; ToolbarItem(placement:.confirmationAction){Button("Lưu"){save()}.disabled(!loaded)} } }.task { if loaded {return}; let url = item.url,root = store.root; do { let data = try await Task.detached(priority:.userInitiated) { guard WorkbenchFiles.within(url,root) else {throw WorkbenchError.outside};return try WorkbenchFiles.readBounded(url,limit:2_000_000) }.value; guard !Task.isCancelled else{return}; guard let s = String(data:data,encoding:.utf8) else {issue = "Chỉ hỗ trợ văn bản UTF-8.";return};original = data;text = s;loaded = true } catch {issue = error.localizedDescription} } }
+    func save() {do {guard store.valid(item.url) else {return}; let data = Data(text.utf8); let ext = item.url.pathExtension.lowercased(); if ext == "json" { _ = try JSONSerialization.jsonObject(with:data,options:.fragmentsAllowed) }; if ext == "plist" || ext == "mobileconfig" { _ = try PropertyListSerialization.propertyList(from:data,options:[],format:nil) }; if ext == "xml" { let parser = XMLParser(data:data); parser.shouldResolveExternalEntities = false; guard parser.parse() else { throw parser.parserError ?? PlistIssue.invalid } }; try BackupWrite.save(data,to:item.url,store:store,original:original); store.refresh(); dismiss()} catch {store.message = "Không lưu được: " + error.localizedDescription} }
 }
 struct QuickPreview: UIViewControllerRepresentable {
     let url: URL
@@ -495,6 +496,8 @@ enum ArchiveTools {
     }
     static func pack(_ source: URL, to destination: URL) throws {
         let fm = FileManager.default
+        guard try WorkbenchFiles.kind(source) == .typeRegular || WorkbenchFiles.kind(source) == .typeDirectory else {throw ArchiveProblem.unsupported}
+        guard !WorkbenchFiles.within(destination,source), !fm.fileExists(atPath:destination.path) else {throw ArchiveProblem.invalidPath}
         let keys: Set<URLResourceKey> = [.isRegularFileKey,.isDirectoryKey,.isSymbolicLinkKey,.fileSizeKey]
         var count = 0
         var total: UInt64 = 0
@@ -509,6 +512,7 @@ enum ArchiveTools {
         if let list = fm.enumerator(at:source,includingPropertiesForKeys:Array(keys)) {
             for case let u as URL in list { try check(u) }
         }
+        try WorkbenchFiles.requireSpace(destination.deletingLastPathComponent(),bytes:Int64(total)+1_048_576)
         let temporary = destination.deletingLastPathComponent().appendingPathComponent(".sangfile-\(UUID().uuidString).zip")
         defer { try? fm.removeItem(at:temporary) }
         try fm.zipItem(at:source,to:temporary,shouldKeepParent:true,compressionMethod:.deflate)
@@ -516,7 +520,17 @@ enum ArchiveTools {
     }
     static func unpack(_ source: URL,to destination: URL) throws {
         let fm = FileManager.default
+        guard try WorkbenchFiles.kind(source) == .typeRegular,!fm.fileExists(atPath:destination.path) else {throw ArchiveProblem.invalidPath}
         let archive = try Archive(url:source,accessMode:.read)
+        var declared:UInt64 = 0,declaredCount = 0
+        for e in archive {
+            declaredCount += 1
+            guard declaredCount <= maxEntries,e.uncompressedSize <= limit-declared else {throw ArchiveProblem.tooLarge}
+            guard e.type != .symlink else {throw ArchiveProblem.unsupported}
+            _ = try safeParts(e.path)
+            declared += e.uncompressedSize
+        }
+        try WorkbenchFiles.requireSpace(destination.deletingLastPathComponent(),bytes:Int64(declared))
         let staging = destination.deletingLastPathComponent().appendingPathComponent(".sangfile-\(UUID().uuidString)",isDirectory:true)
         try fm.createDirectory(at:staging,withIntermediateDirectories:false)
         defer { try? fm.removeItem(at:staging) }
@@ -642,7 +656,8 @@ enum BackupWrite {
     static func save(_ data: Data,to url: URL,store: Workspace,original: Data? = nil) throws {
         guard store.valid(url), FileManager.default.fileExists(atPath:url.path), (try url.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true else { throw PlistIssue.invalid }
         guard data.count <= 2_000_000 else { throw PlistIssue.tooLarge }
-        if let original = original, try Data(contentsOf:url) != original { throw PlistIssue.changed }
+        if let original = original, try WorkbenchFiles.readBounded(url,limit:2_000_000) != original { throw PlistIssue.changed }
+        try WorkbenchFiles.requireSpace(url.deletingLastPathComponent(),bytes:Int64(data.count)+Int64(original?.count ?? 2_000_000))
         let backup = store.unique(url.deletingLastPathComponent(),url.lastPathComponent + ".bak")
         try FileManager.default.copyItem(at:url,to:backup)
         try data.write(to:url,options:.atomic)
@@ -843,8 +858,7 @@ struct PlistEditorPro: View {
     }
     private func load() {
         do {
-            let data = try Data(contentsOf:item.url)
-            guard data.count <= 2_000_000 else { throw PlistIssue.tooLarge }
+            let data = try WorkbenchFiles.readBounded(item.url,limit:2_000_000)
             var inputFormat = PropertyListSerialization.PropertyListFormat.xml
             let value = try PropertyListSerialization.propertyList(from:data,options:[],format:&inputFormat)
             var count = 0
@@ -993,7 +1007,7 @@ struct RecoveryStore {
         let dirs = try fm.contentsOfDirectory(at:directory(backup),includingPropertiesForKeys:[.isDirectoryKey,.isSymbolicLinkKey])
         return dirs.compactMap { url in
             guard let id = UUID(uuidString:url.lastPathComponent), let v = try? url.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey]), v.isDirectory == true, v.isSymbolicLink != true,
-                  let data = try? Data(contentsOf:url.appendingPathComponent("record.json")),
+                  let data = try? WorkbenchFiles.readBounded(url.appendingPathComponent("record.json"),limit:16384),
                   let record = try? JSONDecoder().decode(RecoveryRecord.self,from:data), record.id == id else { return nil }
             return record
         }.sorted { $0.created > $1.created }
