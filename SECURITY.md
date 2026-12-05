@@ -23,3 +23,5 @@ V3.7: automatic recommendations exclude hidden state, backup/recovery paths, .ba
 V3.9: bounded read and metadata size checks, archive path/entry/expanded-byte limits, free-space preflight and stale text-save guard. Existing file permissions and sandbox remain unchanged. No private third-party app access.
 
 V4.0 release scope: preserve public iOS API/sandbox restrictions and user-authorized document access. No signing secrets in repo, no runtime execution of packages, no third-party private app data access. The local diagnostic view reads only Workspace accessibility, own cache inventory and volume free space. SHA-256 artifact digest is integrity metadata, not a digital signature. Manual security/device verification pending.
+
+V4.1: only explicit own-app Documents/Library/Caches/tmp roots and user-selected Files sources; validates child components, refuses symlinks, no internal write/export actions. Does not request expanded entitlements or access other app containers.
