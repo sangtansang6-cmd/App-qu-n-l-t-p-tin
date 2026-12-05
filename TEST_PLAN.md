@@ -70,3 +70,5 @@ V3.9: bounded file reads (including directory and over-limit refusal), simulated
 - Verify unsigned Release IPA archive, Bundle ID, marketing version 4.0/build 25, minimum iOS 16, arm64 and .sangfile UTI; record exact commit, run, artifact and SHA-256.
 - Physical iPhone 8 Plus/iOS 16 acceptance remains pending: install/update with valid signing, old Workspace/favorites, dark/light/large text, Files permissions, downloads, backup restore, low space, interruption and RAM profiling.
 - Do not mark physical device tests passed without evidence.
+
+V4.1: two new regression tests for hidden visibility, nested folders, bounds and parent/symlink refusal. Manual iOS 16: open from Workspace home and Settings, toggle hidden, navigate back, cancel scan, open user-authorized folder, revoke access and recheck, verify no internal files modified. Pending CI/device.
