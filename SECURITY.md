@@ -9,3 +9,5 @@ Chỉ xử lý tập tin do người dùng nhập hoặc tạo trong Workspace. 
 - Giữ ZIPFoundation ở phiên bản cụ thể. Khi đổi phiên bản, rà soát thay đổi upstream và chạy lại các ca ZIP/IPA. Workflow build IPA chưa ký chỉ cần quyền đọc mã nguồn. Chứng chỉ, mật khẩu và khóa API thuộc kho bí mật của chủ dự án.
 
 Khi báo lỗi liên quan tập tin nhạy cảm, ghi lại phiên bản, thao tác và hậu quả bằng dữ liệu mẫu. Liên hệ riêng với chủ dự án Tấn Sang trước khi chia sẻ tập tin thực.
+
+V3.3 candidate: AES-256-GCM (CryptoKit), PBKDF2-HMAC-SHA256 (CommonCrypto), 600,000 iterations, random salt and nonce. Authentication precedes ZIP extraction; password and plaintext are not persisted as settings. No promise of secure erasure or crash-proof temporary cleanup. Password strength matters. Encrypted ZIP limited to 32 MiB to bound memory; restored files are ordinary Workspace documents. Independent security review and device testing pending.

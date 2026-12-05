@@ -374,4 +374,41 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertEqual(result.skipped,1)
         XCTAssertEqual(try Data(contentsOf:file),Data("xyz".utf8))
     }
+
+    func testEncryptedPackageRoundTripAndLegacyCompatibility() throws {
+        let file = folder.appendingPathComponent("secret.json")
+        let original = Data("{\"hello\":\"world\"}".utf8)
+        try original.write(to:file)
+        let entry = Entry(url:file,folder:false,bytes:Int64(original.count),date:nil)
+        let password = "test-password-123"
+        let archive = try DataPackages.create([entry],root:folder,destination:folder,custom:true,password:password)
+        XCTAssertTrue(PackageCipher.isEncrypted(archive))
+        XCTAssertThrowsError(try DataPackages.inspect(archive,root:folder))
+        XCTAssertThrowsError(try DataPackages.inspect(archive,root:folder,restore:true,password:"incorrect-password"))
+        XCTAssertFalse(fm.fileExists(atPath:folder.appendingPathComponent("Data").path))
+        XCTAssertEqual(try DataPackages.inspect(archive,root:folder,password:password).files.first?.sha256,try WorkbenchFiles.digest(file))
+        XCTAssertEqual(try DataPackages.verify(archive,root:folder,restore:true,password:password),1)
+        XCTAssertEqual(try Data(contentsOf:folder.appendingPathComponent("Data/secret.json")),original)
+        let legacy = try DataPackages.create([entry],root:folder,destination:folder,custom:true)
+        XCTAssertFalse(PackageCipher.isEncrypted(legacy))
+        XCTAssertEqual(try DataPackages.inspect(legacy,root:folder).version,1)
+    }
+
+    func testEncryptedPackageTamperingAndRandomness() throws {
+        let plain = Data("sample content".utf8)
+        let password = "test-password-123"
+        let a = try PackageCipher.seal(plain,password:password)
+        let b = try PackageCipher.seal(plain,password:password)
+        XCTAssertNotEqual(a,b)
+        XCTAssertEqual(try PackageCipher.open(a,password:password),plain)
+        XCTAssertThrowsError(try PackageCipher.open(a,password:"wrong-password"))
+        var corrupted = a
+        corrupted[corrupted.count-1] ^= 1
+        XCTAssertThrowsError(try PackageCipher.open(corrupted,password:password))
+        var changedSalt = a
+        changedSalt[8] ^= 1
+        XCTAssertThrowsError(try PackageCipher.open(changedSalt,password:password))
+        XCTAssertThrowsError(try PackageCipher.open(Data(a.prefix(20)),password:password))
+        XCTAssertThrowsError(try PackageCipher.seal(plain,password:"short"))
+    }
 }
