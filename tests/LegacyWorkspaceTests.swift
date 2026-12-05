@@ -685,4 +685,32 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertTrue(comparison.identical)
         XCTAssertFalse(CleanerTools.eligible(Entry(url:package,folder:false,bytes:1,date:nil),root:folder))
     }
+
+    func testAppDataExplorerHiddenFilesAndNestedFolders() throws {
+        let hidden = folder.appendingPathComponent(".hidden.txt")
+        let visible = folder.appendingPathComponent("visible.txt")
+        let nested = folder.appendingPathComponent("Nested",isDirectory:true)
+        try Data("hidden".utf8).write(to:hidden)
+        try Data("visible".utf8).write(to:visible)
+        try fm.createDirectory(at:nested,withIntermediateDirectories:false)
+        try Data([1,2]).write(to:nested.appendingPathComponent("child.bin"))
+        let all = try AppDataBrowser.list(root:folder,parts:[],showHidden:true)
+        XCTAssertEqual(Set(all.rows.map{$0.name}),Set([".hidden.txt","visible.txt","Nested"]))
+        let filtered = try AppDataBrowser.list(root:folder,parts:[],showHidden:false)
+        XCTAssertFalse(filtered.rows.contains{$0.name == ".hidden.txt"})
+        let children = try AppDataBrowser.list(root:folder,parts:["Nested"],showHidden:true)
+        XCTAssertEqual(children.rows.first?.name,"child.bin")
+        XCTAssertEqual(children.rows.first?.bytes,2)
+        XCTAssertTrue(try AppDataBrowser.list(root:folder,parts:[],showHidden:true,limit:1).limited)
+    }
+
+    func testAppDataExplorerRejectsParentAndSymlink() throws {
+        let target = folder.appendingPathComponent("Target",isDirectory:true)
+        try fm.createDirectory(at:target,withIntermediateDirectories:false)
+        let link = folder.appendingPathComponent("Link")
+        try fm.createSymbolicLink(at:link,withDestinationURL:target)
+        XCTAssertThrowsError(try AppDataBrowser.list(root:folder,parts:[".."],showHidden:true))
+        XCTAssertThrowsError(try AppDataBrowser.list(root:folder,parts:["Link"],showHidden:true))
+        XCTAssertFalse(try AppDataBrowser.list(root:folder,parts:[],showHidden:true).rows.contains{$0.name == "Link"})
+    }
 }

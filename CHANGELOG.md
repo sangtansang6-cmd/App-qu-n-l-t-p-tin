@@ -94,3 +94,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 - Add end-to-end encrypted package restore and integrity comparison regression.
 - Verify version/build, ARM64, iOS target, UTI, unsigned IPA contents and ship SHA-256/commit metadata with artifact.
 - Release gated on sequential predecessor CI and candidate CI. Physical-device verification pending.
+
+## V4.1 — App Data Explorer (candidate)
+- Dedicated entry on Workspace home and Settings for browsing own Documents, Library, Library/Caches, tmp, with hidden files, folder navigation, search and permission statuses for explicitly selected Files sources. Read-only internal listing; cache cleanup uses existing manager. Two regression tests; CI pending.
