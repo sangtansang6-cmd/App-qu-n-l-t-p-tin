@@ -29,11 +29,11 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' build/SangFilePro.app/Info.plist
           mkdir -p Payload
           ditto build/SangFilePro.app Payload/SangFilePro.app
-          zip -qry SangFilePro-V1.1-iOS16-unsigned.ipa Payload
-          unzip -t SangFilePro-V1.1-iOS16-unsigned.ipa
+          zip -qry SangFilePro-V1.2-iOS16-unsigned.ipa Payload
+          unzip -t SangFilePro-V1.2-iOS16-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: SangFilePro-V1.1-iOS16-unsigned
-          path: SangFilePro-V1.1-iOS16-unsigned.ipa
+          name: SangFilePro-V1.2-iOS16-unsigned
+          path: SangFilePro-V1.2-iOS16-unsigned.ipa
           if-no-files-found: error
           retention-days: 14

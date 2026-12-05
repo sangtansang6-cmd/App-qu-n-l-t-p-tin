@@ -10,3 +10,8 @@ Mở Actions, chọn Build iOS IPA và Run workflow. Tải artifact sau khi buil
 - Xem danh sách nội dung ZIP/IPA, đọc metadata Info.plist của IPA, không sửa hay ký IPA.
 - Giới hạn giải nén 512 MB, 5.000 mục; từ chối đường dẫn không an toàn và symlink. ZIPFoundation 0.9.20 (MIT).
 - Giữ nguyên Bundle ID, Workspace và iOS 16. IPA đầu ra chưa ký. Sao lưu tệp trước khi cập nhật.
+
+## V1.2 — Plist Editor Pro
+- Nhấn giữ PLIST hoặc mobileconfig trong Workspace và chọn chỉnh sửa dạng cây; hỗ trợ đọc XML/binary, chỉnh String/Integer/Real/Boolean, thêm Dictionary/Array, đổi tên khóa và xóa mục. Date/Data chỉ xem.
+- Giữ định dạng binary hoặc XML; PLIST OpenStep nếu đọc được sẽ lưu XML. Giới hạn 2 MB/10.000 nút/64 cấp.
+- Sao lưu .bak trước khi lưu, kiểm tra thay đổi ngoài trình chỉnh sửa dạng cây, xác thực XML/JSON/PLIST trước khi lưu văn bản. Không truy cập sandbox ứng dụng khác.

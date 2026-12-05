@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 import QuickLook
 import UIKit
 import ZIPFoundation
+import CoreFoundation
+import Foundation
 
 @main struct SangFileProApp: App {
     var body: some Scene { WindowGroup { HomeView() } }
@@ -108,7 +110,7 @@ struct HomeView: View {
             FilesView(store:store).tabItem { Label("Tập tin",systemImage:"folder") }
             FavoritesView(store:store).tabItem { Label("Yêu thích",systemImage:"star") }
             StorageView(store:store).tabItem { Label("Dung lượng",systemImage:"internaldrive") }
-            NavigationStack { List { Section("Ứng dụng") { LabeledContent("Phiên bản",value:"1.1"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
+            NavigationStack { List { Section("Ứng dụng") { LabeledContent("Phiên bản",value:"1.2"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
         }.tint(.blue).alert("SangFile Pro",isPresented:Binding(get:{store.message != nil},set:{if !$0 {store.message = nil}})) { Button("OK") {store.message = nil} } message: { Text(store.message ?? "") }
     }
 }
@@ -128,6 +130,7 @@ struct FilesView: View {
     @State private var deleting: Entry? = nil
     @State private var preview: Entry? = nil
     @State private var editing: Entry? = nil
+    @State private var plistEditing: Entry? = nil
     @State private var sharing: Entry? = nil
     @State private var sort = "Tên"
     @State private var archivePreview: Entry? = nil
@@ -148,6 +151,7 @@ struct FilesView: View {
             .sheet(item:$preview) { QuickPreview(url:$0.url) }
             .sheet(item:$sharing) { ShareView(url:$0.url) }
             .sheet(item:$editing) { TextEditorView(item:$0,store:store) }
+            .sheet(item:$plistEditing) { PlistEditorPro(item:$0,store:store) }
             .sheet(item:$archivePreview) { ArchiveBrowser(item:$0) }
         }.onAppear {store.refresh()}
     }
@@ -157,6 +161,7 @@ struct FilesView: View {
                     ForEach(visible) { item in
                         Button { if item.folder { store.go(item.url); query = "" } else if isArchive(item) { archivePreview = item } else { preview = item } } label: { FileRow(item:item) }.buttonStyle(.plain).contextMenu {
                             if !item.folder { Button { preview = item } label: {Label("Xem trước",systemImage:"eye")}; if canEdit(item) {Button { editing = item } label:{Label("Chỉnh sửa văn bản",systemImage:"square.and.pencil")}}; Button {sharing = item} label:{Label("Chia sẻ",systemImage:"square.and.arrow.up")} }
+                            if !item.folder && ["plist","mobileconfig"].contains(item.url.pathExtension.lowercased()) && item.bytes <= 2_000_000 { Button { plistEditing = item } label: { Label("Chỉnh sửa PLIST dạng cây",systemImage:"list.bullet.indent") } }
                             archiveActions(item)
                             Button { store.favorite(item.url) } label: {Label(store.favorites.contains(store.relative(item.url)) ? "Bỏ yêu thích" : "Yêu thích",systemImage:"star")}
                             Button { store.clipboard = item.url; store.moving = false } label:{Label("Sao chép",systemImage:"doc.on.doc")}
@@ -217,7 +222,7 @@ struct TextEditorView: View {
     @State private var issue: String? = nil
     @State private var loaded = false
     var body: some View { NavigationStack { Group {if let issue = issue {Text(issue).padding()} else {TextEditor(text:$text).font(.system(.body,design:.monospaced)).autocorrectionDisabled().padding(8)} }.navigationTitle(item.name).navigationBarTitleDisplayMode(.inline).toolbar {ToolbarItem(placement:.cancellationAction){Button("Đóng"){dismiss()}}; ToolbarItem(placement:.confirmationAction){Button("Lưu"){save()}.disabled(!loaded)} } }.onAppear {do {let data = try Data(contentsOf:item.url); guard let s = String(data:data,encoding:.utf8) else {issue = "Chỉ hỗ trợ tệp văn bản UTF-8. PLIST nhị phân không được chỉnh sửa."; return}; text = s; loaded = true} catch {issue = error.localizedDescription}} }
-    func save() {do {guard store.valid(item.url) else {return}; let data = Data(text.utf8); let ext = item.url.pathExtension.lowercased(); if ext == "json" { _ = try JSONSerialization.jsonObject(with:data,options:.fragmentsAllowed) }; if ext == "plist" || ext == "mobileconfig" { _ = try PropertyListSerialization.propertyList(from:data,options:[],format:nil) }; try data.write(to:item.url,options:.atomic); store.refresh(); dismiss()} catch {store.message = "Không lưu được: " + error.localizedDescription} }
+    func save() {do {guard store.valid(item.url) else {return}; let data = Data(text.utf8); let ext = item.url.pathExtension.lowercased(); if ext == "json" { _ = try JSONSerialization.jsonObject(with:data,options:.fragmentsAllowed) }; if ext == "plist" || ext == "mobileconfig" { _ = try PropertyListSerialization.propertyList(from:data,options:[],format:nil) }; if ext == "xml" { let parser = XMLParser(data:data); parser.shouldResolveExternalEntities = false; guard parser.parse() else { throw parser.parserError ?? PlistIssue.invalid } }; try BackupWrite.save(data,to:item.url,store:store); store.refresh(); dismiss()} catch {store.message = "Không lưu được: " + error.localizedDescription} }
 }
 struct QuickPreview: UIViewControllerRepresentable {
     let url: URL
@@ -383,5 +388,326 @@ struct ArchiveBrowser: View {
                 }
             }
         }
+    }
+}
+
+
+// V1.2: local structured property list editor.
+enum PlistIssue: LocalizedError {
+    case invalid, duplicate, tooLarge, changed, unsupported
+    var errorDescription: String? {
+        switch self {
+        case .invalid: return "Giá trị hoặc cấu trúc không hợp lệ."
+        case .duplicate: return "Khóa đã tồn tại."
+        case .tooLarge: return "Giới hạn trình chỉnh sửa: 2 MB, 10.000 nút, 64 cấp."
+        case .changed: return "Tập tin đã thay đổi. Đóng và mở lại trước khi lưu."
+        case .unsupported: return "Loại PLIST không được hỗ trợ."
+        }
+    }
+}
+enum BackupWrite {
+    static func save(_ data: Data,to url: URL,store: Workspace,original: Data? = nil) throws {
+        guard store.valid(url), FileManager.default.fileExists(atPath:url.path), (try url.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true else { throw PlistIssue.invalid }
+        guard data.count <= 2_000_000 else { throw PlistIssue.tooLarge }
+        if let original = original, try Data(contentsOf:url) != original { throw PlistIssue.changed }
+        let backup = store.unique(url.deletingLastPathComponent(),url.lastPathComponent + ".bak")
+        try FileManager.default.copyItem(at:url,to:backup)
+        try data.write(to:url,options:.atomic)
+    }
+}
+enum PlistStep: Hashable {
+    case key(String), index(Int)
+    var title: String { switch self { case .key(let name): return name; case .index(let index): return "[\(index)]" } }
+}
+enum PlistKind: String, CaseIterable, Identifiable {
+    case string = "String", integer = "Integer", real = "Real", boolean = "Boolean", dictionary = "Dictionary", array = "Array", date = "Date", data = "Data"
+    var id: String { rawValue }
+    static var creatable: [PlistKind] { [.string,.integer,.real,.boolean,.dictionary,.array] }
+}
+indirect enum PlistNode {
+    case string(String), integer(Int64), real(Double), boolean(Bool), dictionary([String:PlistNode]), array([PlistNode]), date(Date), data(Data)
+    var kind: PlistKind {
+        switch self {
+        case .string: return .string; case .integer: return .integer; case .real: return .real; case .boolean: return .boolean; case .dictionary: return .dictionary; case .array: return .array; case .date: return .date; case .data: return .data
+        }
+    }
+    var children: [PlistStep] {
+        switch self { case .dictionary(let values): return values.keys.sorted().map { .key($0) }; case .array(let values): return values.indices.map { .index($0) }; default: return [] }
+    }
+    var isContainer: Bool { kind == .dictionary || kind == .array }
+    var display: String {
+        switch self {
+        case .string(let v): return v
+        case .integer(let v): return String(v)
+        case .real(let v): return String(v)
+        case .boolean(let v): return v ? "true" : "false"
+        case .dictionary(let v): return "\(v.count) khóa"
+        case .array(let v): return "\(v.count) mục"
+        case .date(let v): return v.formatted(date:.abbreviated,time:.standard)
+        case .data(let v): return sizeText(Int64(v.count))
+        }
+    }
+    var foundation: Any {
+        switch self {
+        case .string(let v): return v
+        case .integer(let v): return NSNumber(value:v)
+        case .real(let v): return NSNumber(value:v)
+        case .boolean(let v): return NSNumber(value:v)
+        case .dictionary(let v): return v.mapValues { $0.foundation }
+        case .array(let v): return v.map { $0.foundation }
+        case .date(let v): return v
+        case .data(let v): return v
+        }
+    }
+    static func decode(_ value: Any,depth: Int = 0,count: inout Int) throws -> PlistNode {
+        count += 1
+        guard depth <= 64, count <= 10000 else { throw PlistIssue.tooLarge }
+        if let v = value as? [String:Any] {
+            var out: [String:PlistNode] = [:]
+            for (key,item) in v { out[key] = try decode(item,depth:depth+1,count:&count) }
+            return .dictionary(out)
+        }
+        if let v = value as? [Any] {
+            var out: [PlistNode] = []
+            for item in v { out.append(try decode(item,depth:depth+1,count:&count)) }
+            return .array(out)
+        }
+        if let v = value as? String { return .string(v) }
+        if let v = value as? Date { return .date(v) }
+        if let v = value as? Data { return .data(v) }
+        if let v = value as? NSNumber {
+            if CFGetTypeID(v) == CFBooleanGetTypeID() { return .boolean(v.boolValue) }
+            if ["f","d"].contains(String(cString:v.objCType)) { return .real(v.doubleValue) }
+            guard let n = Int64(v.stringValue) else { throw PlistIssue.unsupported }
+            return .integer(n)
+        }
+        throw PlistIssue.unsupported
+    }
+    static func make(_ kind: PlistKind,text: String) throws -> PlistNode {
+        switch kind {
+        case .string: return .string(text)
+        case .integer: guard let n = Int64(text.trimmingCharacters(in:.whitespacesAndNewlines)) else { throw PlistIssue.invalid }; return .integer(n)
+        case .real: guard let n = Double(text.trimmingCharacters(in:.whitespacesAndNewlines)), n.isFinite else { throw PlistIssue.invalid }; return .real(n)
+        case .boolean:
+            if text == "true" { return .boolean(true) }; if text == "false" { return .boolean(false) }; throw PlistIssue.invalid
+        case .dictionary: return .dictionary([:])
+        case .array: return .array([])
+        case .date,.data: throw PlistIssue.unsupported
+        }
+    }
+    func at(_ path: ArraySlice<PlistStep>) -> PlistNode? {
+        guard let step = path.first else { return self }
+        switch (self,step) {
+        case (.dictionary(let v),.key(let k)): return v[k]?.at(path.dropFirst())
+        case (.array(let v),.index(let i)): return v.indices.contains(i) ? v[i].at(path.dropFirst()) : nil
+        default: return nil
+        }
+    }
+    mutating func modify(_ path: ArraySlice<PlistStep>,_ transform: (inout PlistNode) throws -> Void) throws {
+        guard let step = path.first else { try transform(&self); return }
+        switch (self,step) {
+        case (.dictionary(var v),.key(let k)):
+            guard var item = v[k] else { throw PlistIssue.invalid }
+            try item.modify(path.dropFirst(),transform); v[k] = item; self = .dictionary(v)
+        case (.array(var v),.index(let i)):
+            guard v.indices.contains(i) else { throw PlistIssue.invalid }
+            try v[i].modify(path.dropFirst(),transform); self = .array(v)
+        default: throw PlistIssue.invalid
+        }
+    }
+}
+struct PlistEditRequest: Identifiable {
+    enum Mode { case add, edit, rename }
+    let id = UUID()
+    let mode: Mode
+    let step: PlistStep?
+    let kind: PlistKind
+    let text: String
+    let key: String
+    let needsKey: Bool
+}
+struct PlistEditorPro: View {
+    let item: Entry
+    @ObservedObject var store: Workspace
+    @Environment(\.dismiss) private var dismiss
+    @State private var root: PlistNode? = nil
+    @State private var path: [PlistStep] = []
+    @State private var original: Data? = nil
+    @State private var format: PropertyListSerialization.PropertyListFormat = .xml
+    @State private var dirty = false
+    @State private var error: String? = nil
+    @State private var request: PlistEditRequest? = nil
+    @State private var removing: PlistStep? = nil
+    @State private var confirmClose = false
+    private var current: PlistNode? { root?.at(path[...]) }
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let node = current { nodeList(node) }
+                else if let error = error { Text(error).padding() }
+                else { ProgressView("Đang đọc PLIST…") }
+            }
+            .navigationTitle(item.name).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) { Button("Đóng") { if dirty { confirmClose = true } else { dismiss() } } }
+                ToolbarItem(placement:.confirmationAction) { Button("Lưu") { save() }.disabled(!dirty || root == nil) }
+            }
+            .sheet(item:$request) { form in PlistValueForm(request:form,onSave:{ key,kind,text in try apply(form,key:key,kind:kind,text:text) }) }
+            .confirmationDialog("Xóa mục này?",isPresented:Binding(get:{ removing != nil },set:{ if !$0 { removing = nil } }),titleVisibility:.visible) {
+                Button("Xóa",role:.destructive) { if let step = removing { delete(step) }; removing = nil }
+                Button("Hủy",role:.cancel) { removing = nil }
+            }
+            .confirmationDialog("Bỏ các thay đổi chưa lưu?",isPresented:$confirmClose,titleVisibility:.visible) {
+                Button("Bỏ thay đổi",role:.destructive) { dismiss() }
+                Button("Tiếp tục chỉnh sửa",role:.cancel) {}
+            }
+            .alert("PLIST",isPresented:Binding(get:{error != nil && root != nil},set:{if !$0 {error = nil}})) { Button("OK") { error = nil } } message: { Text(error ?? "") }
+        }.interactiveDismissDisabled(dirty).onAppear { if root == nil { load() } }
+    }
+    private func nodeList(_ node: PlistNode) -> some View {
+        List {
+            Section("Cấu trúc") {
+                LabeledContent("Định dạng",value:format == .binary ? "Binary" : "XML")
+                Text("Root" + path.map { " / " + $0.title }.joined()).font(.caption).textSelection(.enabled)
+                if !path.isEmpty { Button { path.removeLast() } label: { Label("Quay lại",systemImage:"chevron.left") } }
+                LabeledContent("Kiểu dữ liệu",value:node.kind.rawValue)
+            }
+            if node.isContainer {
+                Section("Nội dung") {
+                    ForEach(node.children,id:\.self) { step in
+                        if let child = node.at([step][...]) { childRow(step,child) }
+                    }
+                    Button { request = PlistEditRequest(mode:.add,step:nil,kind:.string,text:"",key:"",needsKey:node.kind == .dictionary) } label: { Label("Thêm mục",systemImage:"plus.circle") }
+                }
+            } else {
+                Section("Giá trị") {
+                    Text(node.display).textSelection(.enabled)
+                    if PlistKind.creatable.contains(node.kind) { Button("Chỉnh sửa") { request = PlistEditRequest(mode:.edit,step:nil,kind:node.kind,text:node.display,key:"",needsKey:false) } }
+                }
+            }
+            Section { Text("Lưu giữ định dạng gốc và tạo bản sao .bak trước khi ghi đè. Date và Data được giữ nguyên, chỉ xem.").font(.footnote).foregroundColor(.secondary) }
+        }
+    }
+    private func childRow(_ step: PlistStep,_ child: PlistNode) -> some View {
+        Button {
+            if child.isContainer { path.append(step) }
+            else if PlistKind.creatable.contains(child.kind) { request = PlistEditRequest(mode:.edit,step:step,kind:child.kind,text:child.display,key:step.title,needsKey:false) }
+            else { path.append(step) }
+        } label: {
+            HStack {
+                VStack(alignment:.leading,spacing:4) {
+                    Text(step.title).foregroundColor(.primary)
+                    Text(child.kind.rawValue + " · " + child.display).font(.caption).foregroundColor(.secondary).lineLimit(2)
+                }
+                Spacer()
+                Image(systemName:child.isContainer ? "chevron.right" : "square.and.pencil").foregroundColor(.secondary)
+            }
+        }.contextMenu {
+            if case .key(let key) = step { Button("Đổi tên khóa") { request = PlistEditRequest(mode:.rename,step:step,kind:child.kind,text:"",key:key,needsKey:true) } }
+            Button("Xóa",role:.destructive) { removing = step }
+        }.swipeActions(allowsFullSwipe:false) { Button(role:.destructive) { removing = step } label: { Label("Xóa",systemImage:"trash") } }
+    }
+    private func load() {
+        do {
+            let data = try Data(contentsOf:item.url)
+            guard data.count <= 2_000_000 else { throw PlistIssue.tooLarge }
+            var inputFormat = PropertyListSerialization.PropertyListFormat.xml
+            let value = try PropertyListSerialization.propertyList(from:data,options:[],format:&inputFormat)
+            var count = 0
+            root = try PlistNode.decode(value,count:&count)
+            original = data
+            format = inputFormat == .binary ? .binary : .xml
+        } catch { self.error = error.localizedDescription }
+    }
+    private func change(_ transform: (inout PlistNode) throws -> Void) throws {
+        guard var value = root else { throw PlistIssue.invalid }
+        try value.modify(path[...],transform)
+        root = value; dirty = true
+    }
+    private func apply(_ form: PlistEditRequest,key: String,kind: PlistKind,text: String) throws {
+        switch form.mode {
+        case .add:
+            let value = try PlistNode.make(kind,text:text)
+            try change { node in
+                switch node {
+                case .dictionary(var map):
+                    guard !key.isEmpty else { throw PlistIssue.invalid }
+                    guard map[key] == nil else { throw PlistIssue.duplicate }
+                    map[key] = value; node = .dictionary(map)
+                case .array(var values): values.append(value); node = .array(values)
+                default: throw PlistIssue.invalid
+                }
+            }
+        case .edit:
+            let value = try PlistNode.make(kind,text:text)
+            try change { node in
+                if let step = form.step { try node.modify([step][...]) { $0 = value } }
+                else { node = value }
+            }
+        case .rename:
+            guard case .key(let old)? = form.step, !key.isEmpty else { throw PlistIssue.invalid }
+            if old == key { return }
+            try change { node in
+                guard case .dictionary(var map) = node, let value = map[old] else { throw PlistIssue.invalid }
+                guard map[key] == nil else { throw PlistIssue.duplicate }
+                map.removeValue(forKey:old); map[key] = value; node = .dictionary(map)
+            }
+        }
+    }
+    private func delete(_ step: PlistStep) {
+        do {
+            try change { node in
+                switch (node,step) {
+                case (.dictionary(var map),.key(let key)): map.removeValue(forKey:key); node = .dictionary(map)
+                case (.array(var values),.index(let index)): guard values.indices.contains(index) else { throw PlistIssue.invalid }; values.remove(at:index); node = .array(values)
+                default: throw PlistIssue.invalid
+                }
+            }
+        } catch { self.error = error.localizedDescription }
+    }
+    private func save() {
+        do {
+            guard let node = root, let original = original else { throw PlistIssue.invalid }
+            let value = node.foundation
+            guard PropertyListSerialization.propertyList(value,isValidFor:format) else { throw PlistIssue.invalid }
+            var count = 0
+            _ = try PlistNode.decode(value,count:&count)
+            let data = try PropertyListSerialization.data(fromPropertyList:value,format:format,options:0)
+            try BackupWrite.save(data,to:item.url,store:store,original:original)
+            self.original = data; dirty = false
+            store.refresh()
+            dismiss()
+        } catch { self.error = error.localizedDescription }
+    }
+}
+struct PlistValueForm: View {
+    let request: PlistEditRequest
+    let onSave: (String,PlistKind,String) throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var key = ""
+    @State private var kind: PlistKind = .string
+    @State private var text = ""
+    @State private var error: String? = nil
+    var body: some View {
+        NavigationStack {
+            Form {
+                if request.needsKey { Section("Khóa") { TextField("Tên khóa",text:$key).autocorrectionDisabled() } }
+                if request.mode != .rename {
+                    Section("Kiểu dữ liệu") {
+                        if request.mode == .add { Picker("Kiểu",selection:$kind) { ForEach(PlistKind.creatable) { Text($0.rawValue).tag($0) } } }
+                        else { Text(kind.rawValue) }
+                    }
+                    if kind == .boolean { Toggle("Giá trị",isOn:Binding(get:{text == "true"},set:{text = $0 ? "true" : "false"})) }
+                    else if kind != .array && kind != .dictionary { Section("Giá trị") { TextEditor(text:$text).frame(minHeight:100).font(.system(.body,design:.monospaced)).autocorrectionDisabled() } }
+                }
+                if let error = error { Text(error).foregroundColor(.red) }
+            }.navigationTitle(request.mode == .add ? "Thêm mục" : request.mode == .rename ? "Đổi tên khóa" : "Chỉnh sửa giá trị")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement:.cancellationAction) { Button("Hủy") { dismiss() } }
+                    ToolbarItem(placement:.confirmationAction) { Button("Xong") { do { try onSave(key,kind,text); dismiss() } catch { self.error = error.localizedDescription } } }
+                }
+        }.onAppear { key = request.key; kind = request.kind; text = request.text }
+            .onChange(of:kind) { newKind in if request.mode == .add { text = newKind == .boolean ? "false" : newKind == .integer || newKind == .real ? "0" : "" } }
     }
 }
