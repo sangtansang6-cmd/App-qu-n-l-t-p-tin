@@ -54,3 +54,6 @@ V3.1 development: custom .sangfile data package (ZIP manifest v1), exported UTTy
 V3.1 CI 47483631991 passed 11 HEX + 25 XCTest; merged 1e51ae65ea5e7e68998b6d592e0500bb32cde867. V3.2 development: App Storage Manager, scoped own cache scan/confirmed cleanup, shared folder source listing and bounded read-only statistics; protect External Backups from duplicate cleaner. Not installed-app enumeration or cross-app cache removal. CI pending.
 
 V3.2 CI 47483997290 failed one test (4 assertions): changed cache file was deleted. Fix uses fresh FileManager metadata, identity and SHA-256 fingerprints, shared by both cleaner UIs. Added same-size/same-modification-date regression. New CI pending.
+
+
+V3.2: verified CI run 47484800121 (11 HEX + 28 XCTest passed; ARM64 IPA artifact 15918296063), head e2826aca893ce40db7105e17eed76f257ca1c1a1; PR #13 merged into main at 47865f4cacd8b7502da4d5662bd0e458bab07192. No physical iPhone test. V3.3 candidate branch feature/v3.3-package-encryption: V2 encryption and two added regression tests; CI not yet confirmed. Next: verify build, then V3.4 Package Library. Do not merge until CI passes.
