@@ -32,3 +32,6 @@ V1.5: CI 47470541771 đạt 11 HEX + 10 XCTest, artifact 15910804022; merge f089
 V2.0 development: dashboard, grid/list, tối đa 6 tab thư mục trong phiên, lọc loại, tìm toàn Workspace giới hạn 20.000 mục/500 kết quả, lịch sử mở file, batch copy/move/trash tối đa 100 mục, theme. Chờ CI và kiểm thử giao diện thực tế.
 
 V2.0: sửa scanner sau CI 47470924659 lỗi tìm đệ quy; commit d97fe247f713052145e25261ad4fb4ed2ea184b3 chờ CI. V2.1 phát triển riêng từ bản sửa, chưa merge. Thêm editor UTF-8 512 KB, tô màu từ khóa đơn giản tới 160 KB, số dòng, tìm thay thế, 20 bước undo/redo, JSON/XML, đối chiếu bản gốc, kiểm tra xung đột và sao lưu. XML định dạng giới hạn cấu trúc element-only; so sánh theo vị trí dòng. Chờ CI và kiểm thử UI.
+
+V2.1: build 47481097550 thành công, 11 HEX + 15 XCTest, artifact 15916116657, merge 79c578b279fb9b1740f450342b9946907ad9bbd3.
+V2.2: đổi trọng tâm theo yêu cầu sang File Workbench; thêm nhập thư mục/tệp do người dùng chọn, hiển thị tệp ẩn, thông tin, SHA-256, thay thế có .bak. Giới hạn mỗi lần nhập 512 MB/5.000 mục/64 cấp; chưa xác nhận CI và UI.

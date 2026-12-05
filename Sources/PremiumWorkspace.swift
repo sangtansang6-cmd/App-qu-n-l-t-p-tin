@@ -22,7 +22,7 @@ struct WorkspaceScan {
     var counts: [FileCategory:Int] = [:]
     var bytes: Int64 = 0
     var limited = false
-    static func read(root: URL,limit: Int = 20000) -> WorkspaceScan {
+    static func read(root: URL,limit: Int = 20000,showHidden: Bool = false) -> WorkspaceScan {
         var result = WorkspaceScan()
         let root = root.standardizedFileURL.resolvingSymlinksInPath()
         let keys: [URLResourceKey] = [.isRegularFileKey,.isDirectoryKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]
@@ -30,7 +30,7 @@ struct WorkspaceScan {
         // Traverse each directory independently. Skipping a symbolic link must
         // never skip any sibling or its descendants.
         func children(_ directory: URL) -> FileManager.DirectoryEnumerator? {
-            fm.enumerator(at:directory,includingPropertiesForKeys:keys,options:[.skipsHiddenFiles,.skipsSubdirectoryDescendants])
+            fm.enumerator(at:directory,includingPropertiesForKeys:keys,options:showHidden ? [.skipsSubdirectoryDescendants] : [.skipsHiddenFiles,.skipsSubdirectoryDescendants])
         }
         guard let first = children(root) else { return result }
         var stack: [FileManager.DirectoryEnumerator] = [first]
@@ -108,6 +108,7 @@ extension Workspace {
 }
 struct WorkspaceSearchView: View {
     let root: URL
+    var showHidden = false
     let onOpen: (Entry) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var scan: WorkspaceScan? = nil
@@ -128,7 +129,7 @@ struct WorkspaceSearchView: View {
                     if scan.limited { Text("Chỉ quét 20.000 mục đầu tiên.").font(.caption).foregroundColor(.secondary) }
                 } else { ProgressView("Đang quét Workspace…") }
             }.navigationTitle("Tìm toàn Workspace").navigationBarTitleDisplayMode(.inline).searchable(text:$text,prompt:"Tên tập tin").toolbar { ToolbarItem(placement:.cancellationAction) { Button("Đóng") { dismiss() } } }
-        }.task { let path = root; scan = await Task.detached(priority:.userInitiated) { WorkspaceScan.read(root:path) }.value }
+        }.task { let path = root; scan = await Task.detached(priority:.userInitiated) { WorkspaceScan.read(root:path,showHidden:showHidden) }.value }
     }
 }
 struct WorkspaceDashboard: View {
