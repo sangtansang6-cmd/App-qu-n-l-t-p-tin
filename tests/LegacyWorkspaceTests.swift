@@ -666,4 +666,23 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try DataPackages.create(entries,root:folder,destination:folder,custom:true))
         XCTAssertFalse(fm.fileExists(atPath:folder.appendingPathComponent("SangFile-Data.sangfile").path))
     }
+
+    func testDragonProEncryptedPackageRecoveryWorkflow() async throws {
+        let source = folder.appendingPathComponent("notes.txt")
+        let original = Data("SangFile Dragon Pro".utf8)
+        try original.write(to:source)
+        let item = Entry(url:source,folder:false,bytes:Int64(original.count),date:nil)
+        let package = try DataPackages.create([item],root:folder,destination:folder,custom:true,password:"test-password-4")
+        XCTAssertTrue(PackageCipher.isEncrypted(package))
+        let manifest = try DataPackages.inspect(package,root:folder,password:"test-password-4")
+        XCTAssertEqual(manifest.files.count,1)
+        XCTAssertEqual(manifest.files.first?.sha256,try WorkbenchFiles.digest(source))
+        let restoredCount = try DataPackages.verify(package,root:folder,restore:true,password:"test-password-4")
+        XCTAssertEqual(restoredCount,1)
+        let restored = folder.appendingPathComponent("Data/notes.txt")
+        XCTAssertEqual(try Data(contentsOf:restored),original)
+        let comparison = try await AdvancedComparison.compare(source,restored,root:folder)
+        XCTAssertTrue(comparison.identical)
+        XCTAssertFalse(CleanerTools.eligible(Entry(url:package,folder:false,bytes:1,date:nil),root:folder))
+    }
 }

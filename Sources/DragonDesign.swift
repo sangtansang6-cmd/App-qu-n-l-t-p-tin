@@ -111,7 +111,7 @@ struct DragonSettingsView:View {
         List {
             Section {
                 DragonHero(subtitle:"DRAGON SIGNATURE",value:"SangFile Pro",
-                           detail:"Không gian tập tin của riêng bạn")
+                           detail:"Dragon Pro Edition · Không gian tập tin của riêng bạn")
                     .listRowInsets(EdgeInsets(top:8,leading:0,bottom:8,trailing:0))
                     .listRowBackground(Color.clear)
             }
@@ -136,10 +136,88 @@ struct DragonSettingsView:View {
             Section("Ứng dụng") {
                 LabeledContent("Phiên bản",value:Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")
                 LabeledContent("Yêu cầu",value:"iOS 16+")
+                NavigationLink { DragonDiagnosticsView(root:store.root) } label:{Label("Kiểm tra hệ thống",systemImage:"checkmark.shield")}
+                NavigationLink { DragonGuideView() } label:{Label("Hướng dẫn sử dụng",systemImage:"book")}
                 Label("Dữ liệu lưu cục bộ trong Workspace",systemImage:"lock.shield")
                 Text("Không truy cập dữ liệu riêng của ứng dụng khác. Nhập và chia sẻ tài liệu qua Tệp.")
                     .font(.caption).foregroundColor(.secondary)
             }
         }.navigationTitle("Cài đặt")
+    }
+}
+
+struct DragonDiagnosticsView:View {
+    let root:URL
+    @State private var summary:DiagnosticSummary?
+    @State private var busy = false
+    var body:some View {
+        List {
+            Section {
+                DragonHero(subtitle:"DRAGON PRO",value:"Kiểm tra hệ thống",detail:"Kiểm tra cục bộ, không sửa tập tin.")
+                Button("Kiểm tra lại"){run()}.disabled(busy)
+                if busy {ProgressView()}
+            }
+            Section("Phiên bản") {
+                LabeledContent("SangFile",value:Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")
+                LabeledContent("Build",value:Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—")
+                LabeledContent("iOS",value:UIDevice.current.systemVersion)
+                LabeledContent("Bundle ID",value:Bundle.main.bundleIdentifier ?? "—")
+            }
+            if let result = summary {
+                Section("Kiểm tra thực tế") {
+                    LabeledContent("Workspace",value:result.workspace ? "Đọc được":"Không đọc được")
+                    LabeledContent("Dung lượng trống",value:result.free.map{sizeText($0)} ?? "Không đọc được")
+                    LabeledContent("Cache riêng",value:result.cache.map{sizeText($0)} ?? "Không đọc được")
+                    if result.partial { Text("Quét cache giới hạn 5.000 mục.").font(.caption) }
+                }
+            }
+            Section("Phạm vi quyền") {
+                Text("Workspace, thư mục được cấp quyền trong Tệp, và bộ nhớ đệm của SangFile. Không có quyền mặc định đối với container riêng của ứng dụng khác.")
+                Text("Kiểm tra này không phải kiểm định bảo mật toàn diện hoặc đo hiệu năng.").font(.caption).foregroundColor(.secondary)
+            }
+        }.navigationTitle("Kiểm tra hệ thống").task {if summary == nil {run()}}
+    }
+    private struct DiagnosticSummary {
+        let workspace:Bool
+        let free:Int64?
+        let cache:Int64?
+        let partial:Bool
+        static func read(_ root:URL) -> DiagnosticSummary {
+            let readable = (try? WorkbenchFiles.kind(root)) == .typeDirectory && FileManager.default.isReadableFile(atPath:root.path)
+            let disk = try? DeviceStorageReading.read(root)
+            let scan = (try? LocalAppCache.appCacheRoot()).map{WorkspaceScan.read(root:$0,limit:5000,showHidden:true)}
+            return DiagnosticSummary(workspace:readable,free:disk?.free,cache:scan?.bytes,partial:scan?.limited ?? false)
+        }
+    }
+    private func run() {
+        guard !busy else{return}
+        busy = true
+        let path = root
+        Task {
+            summary = await Task.detached(priority:.utility){DiagnosticSummary.read(path)}.value
+            busy = false
+        }
+    }
+}
+struct DragonGuideView:View {
+    var body:some View {
+        List {
+            Section("Bắt đầu") {
+                Label("Nhập tập tin hoặc thư mục từ nút +",systemImage:"plus.circle")
+                Label("Nhấn giữ tệp để mở công cụ",systemImage:"hand.tap")
+                Label("Dùng tab Dung lượng để xem tệp lớn",systemImage:"internaldrive")
+            }
+            Section("Bảo vệ dữ liệu") {
+                Text("Tạo gói .sangfile trong mục SangFile. Có thể đặt mật khẩu cho gói V2; mất mật khẩu sẽ không khôi phục được bằng SangFile.")
+                Text("Mở tab Khôi phục để tìm tệp trong thùng rác và bản sao lưu. Xuất bản sao quan trọng ra Tệp trước khi cập nhật ứng dụng.")
+            }
+            Section("Phân tích") {
+                Text("Thông tin & thao tác → Phân tích & so sánh chuyên sâu: kiểm tra chữ ký định dạng, mã băm và khác biệt giữa hai tệp Workspace.")
+                Text("HEX và PLIST hỗ trợ chỉnh sửa trong Workspace, lưu cùng bản sao gốc. Không thực thi tệp.")
+            }
+            Section("Giới hạn") {
+                Text("iOS 16 trở lên. Quyền truy cập thư mục khác phụ thuộc ứng dụng Tệp. SangFile không tự xóa dữ liệu riêng của ứng dụng khác.")
+            }
+        }.navigationTitle("Hướng dẫn")
     }
 }

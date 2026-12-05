@@ -15,3 +15,6 @@ SangFile Pro dùng một app target SwiftUI, scheme SangFilePro, Bundle ID vn.sa
 V1.3 dùng lại Workspace hiện có. Khi kiểm tra cập nhật tại chỗ, cần đối chiếu cả nội dung trong Documents và danh sách đường dẫn trong UserDefaults.
 
 Trình HEX hiển thị từng trang 64 byte. Tìm kiếm và lưu dùng khối 64 KiB. Trình phân tích cập nhật hai hàm băm trong cùng lượt đọc theo khối 256 KiB. Lúc lưu, phiên tạo bản sao SangFile-<UUID>.bak và tệp tạm cùng thư mục, đồng bộ dữ liệu, đối chiếu thông tin tệp gốc rồi thay thế bằng renameat.
+
+## V4.0 component overview
+DataPackages/PackageCipher: compatible V1 ZIP manifest and V2 authenticated encryption. PackageLibrary: local annotations and package discovery. SharedReplacement/ReplacementHistory: guarded document replacement and verified recovery journal. AppStorageManager/ConnectedFolders: app-owned caches and explicitly authorized read-only folder trees. AdvancedWorkbench: read-only streamed file comparison. SmartCleaner/StorageOptimizer: bounded inventory, duplicate discovery, recovery trash. DragonDesign: adaptive presentation tokens, original in-app dragon mark, settings, local diagnostics and quick guide. No app-private third-party container or execution support. All modules preserve Documents/Workspace and existing preferences.
