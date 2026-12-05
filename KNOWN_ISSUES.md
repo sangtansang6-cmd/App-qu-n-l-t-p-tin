@@ -25,3 +25,5 @@ V3.6 candidate: compare limit 512 MiB per file; text/structured preview 128 KiB;
 V3.7: logical file sizes, not guaranteed physical allocated bytes; moving to trash does not free device space. Old packages are inventory only. Large file selection rechecks size and modified time, not full hash. Scan limits 20,000 items, 512 MiB hashed, 200 large files and 200 old packages. CI/device validation pending.
 
 V3.8: in-app vector seal is stylized, launcher icon remains the existing upscaled source unless original 1024px is provided. In-app glyph is not a system document icon in Files. UI has not been visually verified on a physical iPhone; existing regression CI pending.
+
+V3.9: disk preflight advisory; actual writes may fail if free space changes. Aggregate package preflight is a snapshot, not a guarantee under concurrent mutation. Basic text editing still capped at 2 MB; PLIST parsing and some UI work remain synchronous. No measured RAM reduction or iPhone 8 Plus performance claim. Abrupt termination can leave staging files; no automatic wholesale temporary deletion. CI pending.
