@@ -46,3 +46,7 @@ V3.1: kiểm tra round-trip .sangfile, gói hỏng, UTType trong IPA. Kiểm th�
 V3.2: test dọn cache, bỏ qua tệp thay đổi, giữ tài liệu, từ chối sai root. Kiểm tra UI và nguồn Files/iCloud trên thiết bị thật còn cần thực hiện.
 
 V3.2 regression: preserve changed-size and same-size changed cache content even if timestamp restored; check both UI paths use LocalAppCache.
+
+## V3.3
+- XCTest: encrypted round-trip, wrong/missing password, V1 compatibility, tampered ciphertext/tag/salt, randomness and truncated header.
+- Manual iPhone 8 Plus: create encrypted package, share, reopen via Files, enter wrong/right password, restore to new folder, cancel, test 32 MiB limit, low disk and force termination. Pending.
