@@ -56,3 +56,5 @@ V3.4: XCTest catalog round trip, search, favorites/category, changed-file invali
 V3.5: XCTest journal and restore roundtrip, changed target, modified backup, protected recovery folder, disguised executable and invalid image. Manual: Files provider read/write, preview, cancel, permission revoked, low disk, crash after journal write, recover by reselecting correct document. Pending.
 
 V3.5.1: XCTest selected file cleanup, framework/database exclusion during scan and cleanup, capacity/free-space consistency. Manual iPhone: select generated cache entries, cancel/confirm deletion, URLCache, empty cache, tree/hidden files from authorized Files folder, revoke permission, verify documents/backups/downloads untouched. No device verification yet.
+
+V3.6: XCTest byte offset/tail difference, identical files, structured JSON and PLIST, signature warning, UTF BOM and hash input, symlink refusal. Manual: large file compare/cancel, HEX page count, invalid JSON/XML, search/picker, no data modifications, memory profiling and iPhone 8 Plus UI. Pending CI and device validation.

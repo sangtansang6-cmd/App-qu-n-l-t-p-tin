@@ -532,4 +532,52 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(reading.free,0)
         XCTAssertLessThanOrEqual(reading.free,reading.capacity)
     }
+
+    func testAdvancedComparisonByteOffsetsAndTail() async throws {
+        let a = folder.appendingPathComponent("a.bin"),b = folder.appendingPathComponent("b.bin")
+        try Data([1,2,3,4]).write(to:a);try Data([1,9,3,4,5]).write(to:b)
+        let result = try await AdvancedComparison.compare(a,b,root:folder)
+        XCTAssertEqual(result.differingBytes,2)
+        XCTAssertEqual(result.firstDifference,1)
+        XCTAssertEqual(result.offsets,[1,4])
+        XCTAssertFalse(result.identical)
+        let equal = try await AdvancedComparison.compare(a,a,root:folder)
+        XCTAssertTrue(equal.identical)
+        XCTAssertNil(equal.firstDifference)
+    }
+    func testAdvancedComparisonStructuredJSONAndPlist() async throws {
+        let a = folder.appendingPathComponent("a.json"),b = folder.appendingPathComponent("b.json")
+        try Data("{\"a\":1,\"b\":2}".utf8).write(to:a)
+        try Data("{\"b\":2, \"a\":1}".utf8).write(to:b)
+        let result = try await AdvancedComparison.compare(a,b,root:folder)
+        XCTAssertFalse(result.identical)
+        XCTAssertEqual(result.leftText,result.rightText)
+        XCTAssertEqual(result.structuredNote,"JSON có cùng dạng chuẩn hóa.")
+        XCTAssertNil(AdvancedComparison.canonicalJSON(Data("{".utf8)))
+        let value = ["name":"sample"]
+        let binary = try PropertyListSerialization.data(fromPropertyList:value,format:.binary,options:0)
+        let xml = try PropertyListSerialization.data(fromPropertyList:value,format:.xml,options:0)
+        XCTAssertEqual(AdvancedComparison.canonicalPlist(binary),AdvancedComparison.canonicalPlist(xml))
+    }
+    func testAdvancedAnalysisSignatureEncodingAndHashCheck() async throws {
+        let file = folder.appendingPathComponent("wrong.txt")
+        try Data([137,80,78,71,13,10,26,10]).write(to:file)
+        let a = try await FileAnalyzer.analyze(url:file,workspaceURL:folder)
+        XCTAssertEqual(a.signature,"PNG")
+        XCTAssertNotNil(a.extensionWarning)
+        XCTAssertEqual(a.headerHex,"89 50 4E 47 0D 0A 1A 0A")
+        XCTAssertEqual(AdvancedComparison.hashMatches(a.sha256.uppercased(),actual:a.sha256),true)
+        XCTAssertNil(AdvancedComparison.hashMatches("bad",actual:a.sha256))
+        XCTAssertEqual(FileAnalyzer.encoding(for:Data([0xff,0xfe,0,0]),complete:true),"UTF-32 LE (BOM)")
+        XCTAssertEqual(FileAnalyzer.encoding(for:Data("Tiếng Việt".utf8),complete:true),"UTF-8 hợp lệ")
+    }
+    func testAdvancedComparisonRejectsSymlink() async throws {
+        let a = folder.appendingPathComponent("a.txt"),b = folder.appendingPathComponent("b.txt")
+        try Data("example".utf8).write(to:a)
+        try fm.createSymbolicLink(at:b,withDestinationURL:a)
+        do {
+            _ = try await AdvancedComparison.compare(a,b,root:folder)
+            XCTFail("Symbolic link should be refused")
+        } catch { }
+    }
 }

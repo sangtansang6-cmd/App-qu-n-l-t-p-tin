@@ -15,3 +15,5 @@ V3.3 candidate: AES-256-GCM (CryptoKit), PBKDF2-HMAC-SHA256 (CommonCrypto), 600,
 V3.5 candidate: use authorized document URLs, restrict replacement formats and reject known executable/archive signatures. Keep verified original and pending journal before write; revalidate SHA-256 at commit. Restore checks original backup and selected destination hash; never auto-execute a package. A journal entry is local recovery metadata, not a signature or evidence of authorship.
 
 V3.5.1: use own app cachesDirectory, preserve protected databases and framework cache paths, recheck selected-file fingerprints before deletion, clear shared URLCache only via public API. The temporary directory is not deleted wholesale. External tree access remains explicitly user-selected and read-only; no sandbox escape or arbitrary installed-app container enumeration.
+
+V3.6: read-only file comparison uses existing no-follow HexSession file descriptors and validates both file versions after comparison. No execution or modification by comparison. Digest match refers to analyzed bytes, not publisher authenticity. No private third-party app container access or sandbox bypass.

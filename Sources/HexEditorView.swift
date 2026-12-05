@@ -101,7 +101,7 @@ struct HexEditorView: View {
                     Button("Trước") { model.jump(model.start - HexEditorModel.pageSize) }
                         .disabled(model.start == 0)
                     Spacer()
-                    Text("Trang \(model.start / HexEditorModel.pageSize + 1)")
+                    Text("Trang \(model.start / HexEditorModel.pageSize + 1)/\(model.size == 0 ? 0 : (model.size-1)/HexEditorModel.pageSize+1)")
                     Spacer()
                     Button("Sau") { model.jump(model.start + HexEditorModel.pageSize) }
                         .disabled(model.size - model.start <= HexEditorModel.pageSize)
@@ -213,6 +213,8 @@ struct HexEditorView: View {
             if model.dirty { Text("Lưu thay đổi trước khi tính mã băm.").foregroundStyle(.secondary) }
             if let info = model.analysis {
                 Text(info.signature)
+                Text(info.encoding).font(.caption)
+                if let warning = info.extensionWarning { Label(warning,systemImage:"exclamationmark.triangle").foregroundColor(.orange) }
                 if let date = info.modifiedAt { Text("Sửa lần cuối " + date.formatted()) }
                 digest("SHA-256", info.sha256)
                 digest("SHA-512", info.sha512)
