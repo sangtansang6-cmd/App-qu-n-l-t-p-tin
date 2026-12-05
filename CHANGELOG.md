@@ -103,3 +103,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V4.3 — Document Studio (candidate)
 - Local content search in supported text documents, case sensitivity, hidden-file selection, snippets and line numbers; paginated read-only text preview, entry to existing editor, three new regression tests. UTF-8 and BOM-marked UTF-16/32 supported for reading. CI pending.
+
+## V4.3.1 — App Data Hub (candidate)
+- Organize user-imported documents and authorized folder copies into TikTok, Free Fire, Zalo, Facebook, Instagram, YouTube or custom groups. Actual local file counts and sizes, hidden-file toggle, directory browsing and existing file details. No live app data or installed-app enumeration. CI pending.
