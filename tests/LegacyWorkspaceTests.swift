@@ -191,4 +191,26 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertTrue(scan.limited)
         XCTAssertEqual(scan.entries.count,2)
     }
+
+    func testAdvancedEditorJSONValidationAndFormatting() throws {
+        let formatted = try EditorTools.prettyJSON("{\"b\":2,\"a\":true}")
+        XCTAssertNoThrow(try EditorTools.validate(formatted,ext:"json"))
+        XCTAssertTrue(formatted.contains("\n"))
+        XCTAssertThrowsError(try EditorTools.validate("{",ext:"json"))
+    }
+    func testAdvancedEditorXMLSafeFormatting() throws {
+        XCTAssertEqual(try EditorTools.prettyXML("<root><item/></root>"),"<root>\n  <item/>\n</root>")
+        XCTAssertThrowsError(try EditorTools.prettyXML("<root>Hello<b/>world</root>"))
+        XCTAssertThrowsError(try EditorTools.validate("<root>",ext:"xml"))
+    }
+    func testAdvancedEditorSearchUndoAndCompare() throws {
+        let input = "Hello hello"
+        XCTAssertEqual(EditorTools.matches(input,needle:"hello",caseSensitive:false).count,2)
+        XCTAssertEqual(try EditorTools.replaceAll(input,needle:"hello",replacement:"Hi",caseSensitive:false),"Hi Hi")
+        var history = EditorHistory()
+        history.record(input)
+        XCTAssertEqual(history.undo("Hi Hi"),input)
+        XCTAssertEqual(history.redo(input),"Hi Hi")
+        XCTAssertEqual(EditorTools.diff("a\nb","a\nc").count,2)
+    }
 }

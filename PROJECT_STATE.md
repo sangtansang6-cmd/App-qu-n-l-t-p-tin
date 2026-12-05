@@ -30,3 +30,5 @@ Thêm trình tải HTTPS, hàng đợi tuần tự, đo byte/giây, pause bằng
 V1.5: CI 47470541771 đạt 11 HEX + 10 XCTest, artifact 15910804022; merge f089320efd471083d7b886b4c2b496c0757e5fc7.
 
 V2.0 development: dashboard, grid/list, tối đa 6 tab thư mục trong phiên, lọc loại, tìm toàn Workspace giới hạn 20.000 mục/500 kết quả, lịch sử mở file, batch copy/move/trash tối đa 100 mục, theme. Chờ CI và kiểm thử giao diện thực tế.
+
+V2.0: sửa scanner sau CI 47470924659 lỗi tìm đệ quy; commit d97fe247f713052145e25261ad4fb4ed2ea184b3 chờ CI. V2.1 phát triển riêng từ bản sửa, chưa merge. Thêm editor UTF-8 512 KB, tô màu từ khóa đơn giản tới 160 KB, số dòng, tìm thay thế, 20 bước undo/redo, JSON/XML, đối chiếu bản gốc, kiểm tra xung đột và sao lưu. XML định dạng giới hạn cấu trúc element-only; so sánh theo vị trí dòng. Chờ CI và kiểm thử UI.
