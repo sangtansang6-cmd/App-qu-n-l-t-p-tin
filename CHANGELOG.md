@@ -97,3 +97,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V4.1 — App Data Explorer (candidate)
 - Dedicated entry on Workspace home and Settings for browsing own Documents, Library, Library/Caches, tmp, with hidden files, folder navigation, search and permission statuses for explicitly selected Files sources. Read-only internal listing; cache cleanup uses existing manager. Two regression tests; CI pending.
+
+## V4.2 — Smart Library (candidate)
+- Combined filename/type/extension/minimum-size/modified-date/hidden filters; sort by name, size or recency. Three quick presets and up to 20 saved local filters. Bounded cancellable search, 20,000 entries scanned, 500 displayed, file details integration. Two new regression tests. CI pending.

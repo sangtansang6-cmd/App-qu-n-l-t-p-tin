@@ -72,3 +72,5 @@ V3.9: bounded file reads (including directory and over-limit refusal), simulated
 - Do not mark physical device tests passed without evidence.
 
 V4.1: two new regression tests for hidden visibility, nested folders, bounds and parent/symlink refusal. Manual iOS 16: open from Workspace home and Settings, toggle hidden, navigate back, cancel scan, open user-authorized folder, revoke access and recheck, verify no internal files modified. Pending CI/device.
+
+V4.2: combined search filters (case, extension, size, date, hidden), preset roundtrip, corrupt/duplicate/invalid preset refusal. Manual iOS 16: quick filters, save/reopen/remove preset, cancel search, stale result handling, 500 result cap, file details. CI pending.
