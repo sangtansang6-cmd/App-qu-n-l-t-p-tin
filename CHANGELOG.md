@@ -78,3 +78,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.6 — Advanced File Workbench (candidate)
 - Read-only file comparison with streaming byte differences, first 64 offsets, size/tail checks, bounded JSON/PLIST normalization and XML/text line comparison. Signature mismatch warnings, encoding hints, SHA-256/SHA-512 comparison and header bytes. HEX page count. Four new XCTest regressions; CI pending.
+
+## V3.7 — Storage Optimization (candidate)
+- Workspace inventory by category; large file review and recoverable trash, old package inventory, stronger backup exclusions and duplicate scan metadata checks. Three regression tests. CI pending.

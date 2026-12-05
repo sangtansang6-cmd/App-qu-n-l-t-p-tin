@@ -441,7 +441,7 @@ struct FavoritesView: View {
 }
 struct StorageView: View {
     @ObservedObject var store: Workspace
-    var body: some View {NavigationStack {List { Section("Dung lượng Workspace") {VStack(alignment:.leading,spacing:12) {Image(systemName:"internaldrive.fill").font(.largeTitle).foregroundColor(.blue); Text(sizeText(store.total)).font(.system(size:36,weight:.bold)); Text("\(store.count) tập tin").foregroundColor(.secondary)}.padding(.vertical,15); Button("Quét lại") {store.stats()} }; Section("An toàn") {Text("Chỉ thống kê tệp trong Workspace. Không xóa cache của ứng dụng khác.")} }.navigationTitle("Dung lượng").onAppear {store.stats()} } }
+    var body: some View { NavigationStack { StorageOptimizerView(store:store) } }
 }
 struct TextEditorView: View {
     let item: Entry

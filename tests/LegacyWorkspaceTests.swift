@@ -580,4 +580,53 @@ final class LegacyWorkspaceTests: XCTestCase {
             XCTFail("Symbolic link should be refused")
         } catch { }
     }
+
+    func testStorageInventoryProtectsPackagesAndBackups() throws {
+        let backups = folder.appendingPathComponent("External Backups",isDirectory:true)
+        try fm.createDirectory(at:backups,withIntermediateDirectories:false)
+        let a = folder.appendingPathComponent("a.txt"), b = folder.appendingPathComponent("b.txt")
+        let package = folder.appendingPathComponent("old.sangfile")
+        let backup = backups.appendingPathComponent("copy.txt")
+        let data = Data("identical".utf8)
+        for url in [a,b,package,backup] { try data.write(to:url) }
+        try fm.setAttributes([.modificationDate:Date(timeIntervalSince1970:1000)],ofItemAtPath:package.path)
+        let inventory = StorageInventory.read(root:folder)
+        XCTAssertEqual(inventory.files,4)
+        XCTAssertEqual(inventory.total,Int64(data.count*4))
+        XCTAssertEqual(inventory.protectedBytes,Int64(data.count*2))
+        XCTAssertEqual(inventory.oldPackages.map{$0.name},["old.sangfile"])
+        XCTAssertEqual(inventory.duplicates.groups.count,1)
+        XCTAssertEqual(Set(inventory.duplicates.groups.first?.entries.map{$0.name} ?? []),Set(["a.txt","b.txt"]))
+    }
+    func testLargeFileTrashCanRestoreAndSkipsChangedFile() throws {
+        let a = folder.appendingPathComponent("large.bin"), b = folder.appendingPathComponent("changed.bin")
+        let data = Data(repeating:7,count:10*1024*1024)
+        try data.write(to:a);try data.write(to:b)
+        let inventory = StorageInventory.read(root:folder)
+        XCTAssertEqual(inventory.large.count,2)
+        try fm.setAttributes([.modificationDate:Date(timeIntervalSince1970:1000)],ofItemAtPath:b.path)
+        let recoveryRoot = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at:recoveryRoot) }
+        let service = try RecoveryStore(root:folder,base:recoveryRoot)
+        let result = try StorageInventory.trashLarge(inventory.large,root:folder,recovery:service)
+        XCTAssertEqual(result.count,1)
+        XCTAssertEqual(result.skipped,1)
+        XCTAssertEqual(result.bytes,Int64(data.count))
+        XCTAssertTrue(fm.fileExists(atPath:b.path))
+        XCTAssertFalse(fm.fileExists(atPath:a.path))
+        let record = try XCTUnwrap(service.records(false).first)
+        XCTAssertEqual(try Data(contentsOf:service.restoreTrash(record)),data)
+    }
+    func testStorageInventoryRejectsFakeLargeBackupSelection() throws {
+        let file = folder.appendingPathComponent("sample.bak")
+        try Data(repeating:1,count:10*1024*1024).write(to:file)
+        let attrs = try fm.attributesOfItem(atPath:file.path)
+        let item = Entry(url:file,folder:false,bytes:10*1024*1024,date:attrs[.modificationDate] as? Date)
+        let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at:base) }
+        let service = try RecoveryStore(root:folder,base:base)
+        let result = try StorageInventory.trashLarge([item],root:folder,recovery:service)
+        XCTAssertEqual(result.count,0);XCTAssertEqual(result.skipped,1)
+        XCTAssertTrue(fm.fileExists(atPath:file.path))
+    }
 }
