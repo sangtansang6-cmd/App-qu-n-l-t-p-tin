@@ -31,20 +31,30 @@ enum CleanerTools {
     static let fm = FileManager.default
     static func eligible(_ item:Entry,root:URL) -> Bool {
         guard !item.folder,item.bytes > 0,WorkbenchFiles.within(item.url,root) else { return false }
-        let path = item.url.standardizedFileURL.path
-        let components = path.split(separator:"/")
-        // Backups and hidden files may be needed by another feature.
-        return !components.contains(where:{$0.hasPrefix(".") || $0 == "External Backups"}) && !item.name.lowercased().hasSuffix(".bak")
+        let prefix = root.standardizedFileURL.resolvingSymlinksInPath().path + "/"
+        let path = item.url.standardizedFileURL.resolvingSymlinksInPath().path
+        guard path.hasPrefix(prefix) else { return false }
+        let components = path.dropFirst(prefix.count).split(separator:"/").map{String($0).lowercased()}
+        let name = item.name.lowercased()
+        // Never recommend recovery data, package files, or hidden state for duplicate cleanup.
+        return !components.contains(where:{$0.hasPrefix(".") || ["external backups","backups","versions","trash","sangfilerecovery"].contains($0)})
+            && !name.hasSuffix(".bak") && !name.contains(".bak.") && !name.hasSuffix(".sangfile")
     }
     static func currentHash(_ entry:Entry,root:URL) throws -> String {
         guard eligible(entry,root:root),
               try WorkbenchFiles.kind(entry.url) == .typeRegular else { throw CleanerIssue.unsafe }
-        let values = try entry.url.resourceValues(forKeys:[.fileSizeKey,.contentModificationDateKey,.isSymbolicLinkKey])
-        guard values.isSymbolicLink != true,Int64(values.fileSize ?? -1) == entry.bytes else { throw CleanerIssue.changed }
-        return try WorkbenchFiles.digest(entry.url)
+        let attrs = try fm.attributesOfItem(atPath:entry.url.path)
+        guard attrs[.type] as? FileAttributeType == .typeRegular,
+            (attrs[.size] as? NSNumber)?.int64Value == entry.bytes else { throw CleanerIssue.changed }
+        let hash = try WorkbenchFiles.digest(entry.url)
+        let after = try fm.attributesOfItem(atPath:entry.url.path)
+        for key in [FileAttributeKey.size,.modificationDate,.systemFileNumber,.systemNumber] {
+            guard let a = attrs[key] as? NSObject,let b = after[key] as? NSObject,a == b else { throw CleanerIssue.changed }
+        }
+        return hash
     }
-    static func scan(root:URL,budget:Int64 = hashBudget) -> CleanerReport {
-        let source = WorkspaceScan.read(root:root,limit:20000,showHidden:false)
+    static func scan(root:URL,budget:Int64 = hashBudget,source provided:WorkspaceScan? = nil) -> CleanerReport {
+        let source = provided ?? WorkspaceScan.read(root:root,limit:20000,showHidden:false)
         var result = CleanerReport()
         result.limited = source.limited
         let candidates = source.entries.filter { eligible($0,root:root) }
