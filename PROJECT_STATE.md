@@ -35,3 +35,6 @@ V2.0: sửa scanner sau CI 47470924659 lỗi tìm đệ quy; commit d97fe247f713
 
 V2.1: build 47481097550 thành công, 11 HEX + 15 XCTest, artifact 15916116657, merge 79c578b279fb9b1740f450342b9946907ad9bbd3.
 V2.2: đổi trọng tâm theo yêu cầu sang File Workbench; thêm nhập thư mục/tệp do người dùng chọn, hiển thị tệp ẩn, thông tin, SHA-256, thay thế có .bak. Giới hạn mỗi lần nhập 512 MB/5.000 mục/64 cấp; chưa xác nhận CI và UI.
+
+V2.2: CI 47481423077 đạt 11 HEX + 17 XCTest; artifact 15916078808; merge 2a71b78ab286fed3b644798f11366e3052bff0d6.
+V2.3: nguồn thư mục qua Files picker, bookmark cục bộ, đọc và sao chép vào Workspace, bỏ nguồn không xóa dữ liệu. Chờ CI; chưa kiểm thử quyền iCloud thật. Logo: ảnh 1024x1024 đã chuẩn bị ngoài repo, cần upload thủ công đúng AppIcon.png; build hiện giữ icon cũ nếu chưa có ảnh.

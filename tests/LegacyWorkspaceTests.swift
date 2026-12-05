@@ -240,4 +240,17 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf:target),Data("new".utf8))
         XCTAssertThrowsError(try WorkbenchFiles.replace(target,with:source,root:folder,expectedHash:hash))
     }
+
+    func testConnectedFolderPathValidation() throws {
+        XCTAssertTrue(FolderAccess.valid(["Docs","file.txt"]))
+        XCTAssertFalse(FolderAccess.valid(["..","outside.txt"]))
+        XCTAssertFalse(FolderAccess.valid(["a/b"]))
+        XCTAssertFalse(FolderAccess.valid([""]))
+        let file = folder.appendingPathComponent("local.txt")
+        try Data("test".utf8).write(to:file)
+        XCTAssertEqual(try FolderAccess.child(folder,parts:["local.txt"]).lastPathComponent,"local.txt")
+        let link = folder.appendingPathComponent("link")
+        try fm.createSymbolicLink(at:link,withDestinationURL:folder.deletingLastPathComponent())
+        XCTAssertThrowsError(try FolderAccess.child(folder,parts:["link"]))
+    }
 }

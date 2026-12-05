@@ -30,3 +30,5 @@ V2.0: thêm 2 XCTest phân loại, tìm đệ quy, loại symlink và giới h�
 V2.1: thêm 3 XCTest cho JSON, XML bảo toàn nội dung, tìm/thay, undo/redo và so sánh. Cần kiểm thử gutter, cuộn, bàn phím, tô màu, xung đột, tệp lớn trên iOS thật.
 
 V2.2: kiểm thử nhập thư mục, tệp ẩn, từ chối liên kết tượng trưng, thay thế lưu bản gốc và từ chối xung đột. Cần kiểm thử picker của iCloud/Files và thiết bị thật.
+
+V2.3: kiểm tra thành phần đường dẫn và symlink; cần kiểm thử picker, lưu quyền qua mở lại app, iCloud, thu hồi quyền và sao chép thực tế.
