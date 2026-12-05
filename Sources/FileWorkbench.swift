@@ -100,6 +100,29 @@ enum WorkbenchFiles {
             return target
         }
     }
+    // Bounded regular-file read; reject growth rather than allocating the entire file.
+    static func readBounded(_ url:URL,limit:Int) throws -> Data {
+        guard limit >= 0,try kind(url) == .typeRegular else { throw WorkbenchError.unsupported }
+        let input = try FileHandle(forReadingFrom:url)
+        defer { try? input.close() }
+        let length = try input.seekToEnd()
+        guard length <= UInt64(limit) else { throw WorkbenchError.limit }
+        try input.seek(toOffset:0)
+        var data = Data()
+        while let chunk = try input.read(upToCount:min(65536,limit-data.count+1)),!chunk.isEmpty {
+            guard chunk.count <= limit-data.count else { throw WorkbenchError.limit }
+            data.append(chunk)
+        }
+        guard UInt64(data.count) == length else { throw WorkbenchError.changed }
+        return data
+    }
+    // Advisory disk-space preflight. System activity can change available space;
+    // write errors still propagate and staging is cleaned by callers.
+    static func requireSpace(_ directory:URL,bytes:Int64,available:Int64? = nil) throws {
+        guard bytes >= 0 else { throw WorkbenchError.limit }
+        let free = available ?? (try? FileManager.default.attributesOfFileSystem(forPath:directory.path)[.systemFreeSize] as? NSNumber)?.int64Value
+        if let free = free,free < bytes { throw CocoaError(.fileWriteOutOfSpace) }
+    }
     static func digest(_ url:URL) throws -> String {
         guard try kind(url) == .typeRegular else { throw WorkbenchError.unsupported }
         let handle = try FileHandle(forReadingFrom:url)
