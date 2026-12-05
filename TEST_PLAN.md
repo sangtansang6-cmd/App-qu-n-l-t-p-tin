@@ -40,3 +40,5 @@ V2.5: thêm test round trip tạo, xác minh, khôi phục và kiểm tra bản 
 V2.6: xác minh nguồn icon SHA-256, kích thước PNG và RGB trong CI. Cần kiểm thử thao tác breadcrumb, thanh nhanh, theme, compact và icon trên iPhone thật.
 
 V3.0: 2 XCTest kiểm tra thay thế local, sao lưu, xung đột, định dạng. Cần thử Files/iCloud provider có và không có quyền ghi, lỗi ghi, hủy và cập nhật trên iPhone 8 Plus.
+
+V3.1: kiểm tra round-trip .sangfile, gói hỏng, UTType trong IPA. Kiểm thử mở trực tiếp từ Tệp trên iPhone thật còn cần thực hiện.

@@ -310,4 +310,25 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try SharedReplacement.validate(Data("{".utf8),ext:"json"))
         XCTAssertThrowsError(try SharedReplacement.preview(source,target:target,root:folder))
     }
+
+    func testSangfilePackageManifestAndRestore() throws {
+        let item = folder.appendingPathComponent("sample.json")
+        let data = Data("{\"title\":\"example\"}".utf8)
+        try data.write(to:item)
+        let entry = Entry(url:item,folder:false,bytes:Int64(data.count),date:nil)
+        let archive = try DataPackages.create([entry],root:folder,destination:folder,custom:true)
+        XCTAssertEqual(archive.pathExtension,"sangfile")
+        let manifest = try DataPackages.inspect(archive,root:folder)
+        XCTAssertEqual(manifest.files.count,1)
+        XCTAssertEqual(manifest.files.first?.path,"sample.json")
+        XCTAssertEqual(manifest.files.first?.sha256,try WorkbenchFiles.digest(item))
+        XCTAssertEqual(try DataPackages.verify(archive,root:folder,restore:true),1)
+        XCTAssertEqual(try Data(contentsOf:folder.appendingPathComponent("Data/sample.json")),data)
+        XCTAssertEqual(try Data(contentsOf:item),data)
+    }
+    func testSangfileInvalidArchiveRejected() throws {
+        let bad = folder.appendingPathComponent("bad.sangfile")
+        try Data("not a package".utf8).write(to:bad)
+        XCTAssertThrowsError(try DataPackages.inspect(bad,root:folder))
+    }
 }

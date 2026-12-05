@@ -55,3 +55,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.0 Ultimate (development)
 - Thay thế tài liệu chia sẻ do người dùng chọn, xác minh hash và sao lưu bản gốc, kiểm tra JSON/XML/PLIST, giới hạn 16 MB.
+
+## V3.1 SangFile Package Manager (development)
+- Định dạng .sangfile, tạo và chia sẻ, xem trước manifest, mở qua Tệp, khôi phục không ghi đè. Giữ tương thích ZIP. Không mã hóa mật khẩu trong bản này.

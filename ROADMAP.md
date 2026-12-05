@@ -20,3 +20,5 @@
 V1.2 là mốc cơ sở để phát triển V1.3. Các mục từ V1.4 là kế hoạch cho phiên bản sau.
 
 Ưu tiên quản lý tệp và dữ liệu người dùng, không truy cập container riêng của app khác, không sử dụng cơ chế vượt sandbox. Hoãn Media Center nâng cao; giữ Quick Look hiện có.
+
+V3.1 — SangFile Package Manager: định dạng riêng .sangfile, xem trước, xác minh, nhập/xuất và khôi phục trong Workspace; thay thế từng tài liệu chia sẻ qua chức năng V3.0. Mã hóa mật khẩu để phiên bản sau.
