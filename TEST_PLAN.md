@@ -18,3 +18,7 @@ Chạy bộ kiểm thử dịch vụ bằng lệnh ở BUILD_GUIDE.md. Ghi số 
 Mỗi lỗi cần kèm commit, thao tác, dữ liệu thử, kết quả mong đợi và thực tế. Ghi riêng các ca chưa chạy.
 
 GitHub Actions còn chạy bốn XCTest trong tests/LegacyWorkspaceTests.swift trên iPhone Simulator. Các ca này dùng Workspace, ArchiveTools, PlistNode và BackupWrite của ứng dụng để kiểm tra mở lại dữ liệu cũ, sao chép tập tin, khôi phục nội dung ZIP và giữ định dạng cùng bản sao khi sửa PLIST.
+
+V1.4 thêm hai XCTest: khôi phục thùng rác khi trùng tên; tạo, kiểm tra và khôi phục bản sao ZIP, từ chối bản sao hỏng.
+
+V1.4 thêm kiểm thử lịch sử phiên bản, từ chối .bak thay đổi, nhập ZIP hợp lệ và từ chối ZIP hỏng.

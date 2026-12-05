@@ -17,3 +17,10 @@ Thêm nén ZIP, giải nén ZIP/IPA, duyệt mục và đọc thông tin ứng d
 ## V1.0 — File Manager
 
 Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, tìm kiếm, yêu thích, thống kê, xem trước và sửa văn bản.
+
+## V1.4 (development)
+- Thùng rác, khôi phục tránh ghi đè, xóa vĩnh viễn có xác nhận.
+- Sao lưu Workspace trong vùng riêng, kiểm tra SHA-256 và xuất ZIP, khôi phục vào thư mục mới.
+- Hai ca XCTest mới. Lịch sử phiên bản và nhập bản sao ngoài vẫn chưa hoàn tất.
+
+- Bổ sung lịch sử bản .bak với SHA-256, khôi phục thành bản sao; nhập ZIP ngoài và kiểm tra CRC/giới hạn trước khi đăng ký. Thêm hai XCTest.

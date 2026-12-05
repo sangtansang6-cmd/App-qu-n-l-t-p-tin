@@ -84,4 +84,68 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertEqual(values["active"] as? Bool, true)
         XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("settings.plist.bak")), original)
     }
+
+    func testTrashRestoreDoesNotOverwrite() throws {
+        let workspace = folder.appendingPathComponent("Local",isDirectory:true)
+        try fm.createDirectory(at:workspace,withIntermediateDirectories:true)
+        let service = try RecoveryStore(root:workspace,base:folder.appendingPathComponent("Recovery",isDirectory:true))
+        let file = workspace.appendingPathComponent("test.txt")
+        let first = Data("original".utf8)
+        try first.write(to:file)
+        try service.trash(file)
+        XCTAssertFalse(fm.fileExists(atPath:file.path))
+        let record = try XCTUnwrap(service.records(false).first)
+        try Data("new".utf8).write(to:file)
+        let restored = try service.restoreTrash(record)
+        XCTAssertEqual(try Data(contentsOf:restored),first)
+        XCTAssertEqual(try Data(contentsOf:file),Data("new".utf8))
+        XCTAssertTrue(try service.records(false).isEmpty)
+    }
+    func testBackupVerifyRestoreAndCorruption() throws {
+        let workspace = folder.appendingPathComponent("Local",isDirectory:true)
+        try fm.createDirectory(at:workspace,withIntermediateDirectories:true)
+        let service = try RecoveryStore(root:workspace,base:folder.appendingPathComponent("Recovery",isDirectory:true))
+        let data = Data("backup".utf8)
+        try data.write(to:workspace.appendingPathComponent("test.txt"))
+        let record = try service.backup()
+        try service.verify(record)
+        let restored = try service.restoreBackup(record)
+        XCTAssertEqual(try Data(contentsOf:restored.appendingPathComponent("Local/test.txt")),data)
+        try Data("corrupt".utf8).write(to:service.backupURL(record))
+        XCTAssertThrowsError(try service.verify(record))
+        XCTAssertThrowsError(try service.restoreBackup(record))
+    }
+
+    func testVersionHistoryRestoresCopy() throws {
+        let workspace = folder.appendingPathComponent("Local",isDirectory:true)
+        try fm.createDirectory(at:workspace,withIntermediateDirectories:true)
+        let service = try RecoveryStore(root:workspace,base:folder.appendingPathComponent("Recovery",isDirectory:true))
+        let file = workspace.appendingPathComponent("note.txt")
+        let backup = workspace.appendingPathComponent("note.txt.bak")
+        try Data("new".utf8).write(to:file)
+        try Data("old".utf8).write(to:backup)
+        try service.recordVersion(original:file,backup:backup)
+        let record = try XCTUnwrap(service.versions().first)
+        let restored = try service.restoreVersion(record)
+        XCTAssertEqual(try Data(contentsOf:restored),Data("old".utf8))
+        XCTAssertEqual(try Data(contentsOf:file),Data("new".utf8))
+        try Data("changed".utf8).write(to:backup)
+        XCTAssertThrowsError(try service.restoreVersion(record))
+    }
+    func testImportBackupAndRejectCorruptArchive() throws {
+        let workspace = folder.appendingPathComponent("Local",isDirectory:true)
+        try fm.createDirectory(at:workspace,withIntermediateDirectories:true)
+        let service = try RecoveryStore(root:workspace,base:folder.appendingPathComponent("Recovery",isDirectory:true))
+        let data = Data("portable".utf8)
+        try data.write(to:workspace.appendingPathComponent("note.txt"))
+        let zip = folder.appendingPathComponent("portable.zip")
+        try ArchiveTools.pack(workspace,to:zip)
+        let imported = try service.importBackup(zip)
+        let restored = try service.restoreBackup(imported)
+        XCTAssertEqual(try Data(contentsOf:restored.appendingPathComponent("Local/note.txt")),data)
+        let corrupt = folder.appendingPathComponent("corrupt.zip")
+        try Data("invalid".utf8).write(to:corrupt)
+        XCTAssertThrowsError(try service.importBackup(corrupt))
+        XCTAssertEqual(try service.records(true).count,1)
+    }
 }

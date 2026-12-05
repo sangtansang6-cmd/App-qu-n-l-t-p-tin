@@ -4,6 +4,7 @@ import QuickLook
 import UIKit
 import ZIPFoundation
 import CoreFoundation
+import CryptoKit
 import Foundation
 
 @main struct SangFileProApp: App {
@@ -74,7 +75,7 @@ final class Workspace: ObservableObject {
         if dest == item.url { return }; guard !fm.fileExists(atPath:dest.path) else { message = "Tên đã tồn tại."; return }
         perform { try fm.moveItem(at:item.url,to:dest) }
     }
-    func remove(_ item: Entry) { guard valid(item.url), item.url != root else { return }; perform { try fm.removeItem(at:item.url) } }
+    func remove(_ item: Entry) { guard valid(item.url), item.url != root else { return }; perform { try RecoveryStore(root:root).trash(item.url) } }
     func unique(_ base: URL, _ name: String) -> URL {
         let original = base.appendingPathComponent(name)
         if !fm.fileExists(atPath:original.path) { return original }
@@ -110,6 +111,7 @@ struct HomeView: View {
             FilesView(store:store).tabItem { Label("Tập tin",systemImage:"folder") }
             FavoritesView(store:store).tabItem { Label("Yêu thích",systemImage:"star") }
             StorageView(store:store).tabItem { Label("Dung lượng",systemImage:"internaldrive") }
+            RecoveryView(store:store).tabItem { Label("Khôi phục",systemImage:"clock.arrow.circlepath") }
             NavigationStack { List { Section("Ứng dụng") { LabeledContent("Phiên bản",value:Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
         }.tint(.blue).alert("SangFile Pro",isPresented:Binding(get:{store.message != nil},set:{if !$0 {store.message = nil}})) { Button("OK") {store.message = nil} } message: { Text(store.message ?? "") }
     }
@@ -148,7 +150,7 @@ struct FilesView: View {
                 ToolbarItem(placement:.navigationBarTrailing) { Menu { Button {importing = true} label:{Label("Nhập từ Tệp",systemImage:"square.and.arrow.down")}; Button {beginName(true)} label:{Label("Thư mục mới",systemImage:"folder.badge.plus")}; Button {beginName(false)} label:{Label("Tập tin mới",systemImage:"doc.badge.plus")}; if store.clipboard != nil {Button {store.paste()} label:{Label("Dán vào đây",systemImage:"doc.on.clipboard")}} } label:{Image(systemName:"plus.circle.fill").font(.title2)} }
             }.fileImporter(isPresented:$importing,allowedContentTypes:[.item],allowsMultipleSelection:true) { result in switch result { case .success(let urls): store.importFiles(urls); case .failure(let e): store.message = e.localizedDescription } }
             .alert(promptTitle,isPresented:$naming) { TextField("Tên",text:$draft); Button("Hủy",role:.cancel) {renameItem = nil}; Button("Lưu") { if let i = renameItem {store.rename(i,draft)} else {store.create(draft,isFolder:newFolder)}; renameItem = nil } }
-            .confirmationDialog("Xóa \(deleting?.name ?? "tập tin")?",isPresented:Binding(get:{deleting != nil},set:{if !$0 {deleting = nil}}),titleVisibility:.visible) {Button("Xóa vĩnh viễn",role:.destructive) {if let i = deleting {store.remove(i)}; deleting = nil}; Button("Hủy",role:.cancel) {deleting = nil} }
+            .confirmationDialog("Xóa \(deleting?.name ?? "tập tin")?",isPresented:Binding(get:{deleting != nil},set:{if !$0 {deleting = nil}}),titleVisibility:.visible) {Button("Chuyển vào thùng rác",role:.destructive) {if let i = deleting {store.remove(i)}; deleting = nil}; Button("Hủy",role:.cancel) {deleting = nil} }
             .sheet(item:$preview) { QuickPreview(url:$0.url) }
             .sheet(item:$sharing) { ShareView(url:$0.url) }
             .sheet(item:$editing) { TextEditorView(item:$0,store:store) }
@@ -422,6 +424,7 @@ enum BackupWrite {
         let backup = store.unique(url.deletingLastPathComponent(),url.lastPathComponent + ".bak")
         try FileManager.default.copyItem(at:url,to:backup)
         try data.write(to:url,options:.atomic)
+        try? RecoveryStore(root:store.root).recordVersion(original:url,backup:backup)
     }
 }
 enum PlistStep: Hashable {
@@ -718,5 +721,326 @@ struct PlistValueForm: View {
                 }
         }.onAppear { key = request.key; kind = request.kind; text = request.text }
             .onChange(of:kind) { newKind in if request.mode == .add { text = newKind == .boolean ? "false" : newKind == .integer || newKind == .real ? "0" : "" } }
+    }
+}
+
+
+// V1.4: recovery data lives outside Workspace; no replacement of existing files.
+struct RecoveryRecord: Codable, Identifiable {
+    let id: UUID
+    let name: String
+    let relativePath: String
+    let created: Date
+    let sha256: String?
+}
+enum RecoveryError: LocalizedError {
+    case invalid, missing, corrupt, collision
+    var errorDescription: String? {
+        switch self {
+        case .invalid: return "Đường dẫn hoặc loại tập tin không hợp lệ."
+        case .missing: return "Không tìm thấy dữ liệu khôi phục."
+        case .corrupt: return "Mã SHA-256 không khớp; dữ liệu chưa được khôi phục."
+        case .collision: return "Tên đã tồn tại; không ghi đè tập tin."
+        }
+    }
+}
+struct RecoveryStore {
+    let root: URL
+    let base: URL
+    let fm = FileManager.default
+    init(root: URL, base: URL? = nil) throws {
+        self.root = root.standardizedFileURL.resolvingSymlinksInPath()
+        let support = try FileManager.default.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
+        self.base = base ?? support.appendingPathComponent("SangFileRecovery",isDirectory:true)
+        let b = self.base.standardizedFileURL.resolvingSymlinksInPath().path
+        let r = self.root.path
+        guard b != r, !b.hasPrefix(r + "/"), !r.hasPrefix(b + "/") else { throw RecoveryError.invalid }
+        for kind in ["Trash","Backups","Versions"] {
+            try fm.createDirectory(at:self.base.appendingPathComponent(kind,isDirectory:true),withIntermediateDirectories:true)
+        }
+    }
+    func directory(_ backup: Bool) -> URL { base.appendingPathComponent(backup ? "Backups" : "Trash",isDirectory:true) }
+    func box(_ id: UUID,_ backup: Bool) -> URL { directory(backup).appendingPathComponent(id.uuidString,isDirectory:true) }
+    func within(_ url: URL,_ parent: URL) -> Bool {
+        let p = url.standardizedFileURL.resolvingSymlinksInPath().path
+        let r = parent.standardizedFileURL.resolvingSymlinksInPath().path
+        return p == r || p.hasPrefix(r + "/")
+    }
+    func safeName(_ name: String) -> Bool { !name.isEmpty && name != "." && name != ".." && !name.contains("/") && !name.contains("\\") && !name.contains("\0") }
+    func records(_ backup: Bool) throws -> [RecoveryRecord] {
+        let dirs = try fm.contentsOfDirectory(at:directory(backup),includingPropertiesForKeys:[.isDirectoryKey,.isSymbolicLinkKey])
+        return dirs.compactMap { url in
+            guard let id = UUID(uuidString:url.lastPathComponent), let v = try? url.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey]), v.isDirectory == true, v.isSymbolicLink != true,
+                  let data = try? Data(contentsOf:url.appendingPathComponent("record.json")),
+                  let record = try? JSONDecoder().decode(RecoveryRecord.self,from:data), record.id == id else { return nil }
+            return record
+        }.sorted { $0.created > $1.created }
+    }
+    func write(_ record: RecoveryRecord,to box: URL) throws {
+        try JSONEncoder().encode(record).write(to:box.appendingPathComponent("record.json"),options:.atomic)
+    }
+    func trash(_ source: URL) throws {
+        let original = source.standardizedFileURL.resolvingSymlinksInPath()
+        guard original != root, within(original,root), safeName(source.lastPathComponent),
+              (try source.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true else { throw RecoveryError.invalid }
+        let record = RecoveryRecord(id:UUID(),name:source.lastPathComponent,relativePath:String(original.path.dropFirst(root.path.count + 1)),created:Date(),sha256:nil)
+        let target = box(record.id,false)
+        try fm.createDirectory(at:target,withIntermediateDirectories:false)
+        do {
+            try write(record,to:target)
+            try fm.moveItem(at:source,to:target.appendingPathComponent("payload"))
+        } catch {
+            // Do not remove a box containing the only surviving copy.
+            if !fm.fileExists(atPath:target.appendingPathComponent("payload").path) { try? fm.removeItem(at:target) }
+            throw error
+        }
+    }
+    func unique(_ parent: URL,_ name: String) -> URL {
+        var dest = parent.appendingPathComponent(name)
+        var i = 2
+        let original = dest
+        while fm.fileExists(atPath:dest.path) {
+            let ext = original.pathExtension
+            dest = parent.appendingPathComponent(original.deletingPathExtension().lastPathComponent + " (\(i))" + (ext.isEmpty ? "" : "." + ext))
+            i += 1
+        }
+        return dest
+    }
+    func restoreTrash(_ record: RecoveryRecord) throws -> URL {
+        let sourceBox = box(record.id,false)
+        let source = sourceBox.appendingPathComponent("payload")
+        guard within(sourceBox,directory(false)), fm.fileExists(atPath:source.path), safeName(record.name),
+              (try source.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true else { throw RecoveryError.missing }
+        let parts = record.relativePath.split(separator:"/",omittingEmptySubsequences:false).map(String.init)
+        guard parts.last == record.name, parts.allSatisfy(safeName) else { throw RecoveryError.invalid }
+        let parent = parts.dropLast().reduce(root) { $0.appendingPathComponent($1,isDirectory:true) }
+        guard within(parent,root) else { throw RecoveryError.invalid }
+        var isDir: ObjCBool = false
+        // If the original folder is missing, recover to Workspace root rather than creating unexpected paths.
+        let destinationParent = fm.fileExists(atPath:parent.path,isDirectory:&isDir) && isDir.boolValue ? parent : root
+        let dest = unique(destinationParent,record.name)
+        try fm.moveItem(at:source,to:dest)
+        try? fm.removeItem(at:sourceBox)
+        return dest
+    }
+    func digest(_ url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom:url)
+        defer { try? handle.close() }
+        var hash = SHA256()
+        while let data = try handle.read(upToCount:64*1024), !data.isEmpty { hash.update(data:data) }
+        return hash.finalize().map { String(format:"%02x",$0) }.joined()
+    }
+    func backup() throws -> RecoveryRecord {
+        let id = UUID()
+        let dest = box(id,true)
+        try fm.createDirectory(at:dest,withIntermediateDirectories:false)
+        do {
+            let zip = dest.appendingPathComponent("Workspace.zip")
+            try ArchiveTools.pack(root,to:zip)
+            let record = RecoveryRecord(id:id,name:"Workspace.zip",relativePath:"Workspace",created:Date(),sha256:try digest(zip))
+            try write(record,to:dest)
+            return record
+        } catch { try? fm.removeItem(at:dest); throw error }
+    }
+    func backupURL(_ record: RecoveryRecord) -> URL { box(record.id,true).appendingPathComponent("Workspace.zip") }
+    func verify(_ record: RecoveryRecord) throws {
+        let url = backupURL(record)
+        guard within(url,directory(true)), let expected = record.sha256,
+              (try url.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true,
+              try digest(url) == expected else { throw RecoveryError.corrupt }
+    }
+    func restoreBackup(_ record: RecoveryRecord) throws -> URL {
+        try verify(record)
+        let dest = unique(root,"Khôi phục Workspace")
+        try ArchiveTools.unpack(backupURL(record),to:dest)
+        return dest
+    }
+    func purge(_ record: RecoveryRecord,backup: Bool) throws {
+        let target = box(record.id,backup)
+        guard within(target,directory(backup)), target != directory(backup),
+              (try target.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true else { throw RecoveryError.invalid }
+        try fm.removeItem(at:target)
+    }
+}
+struct RecoveryView: View {
+    @ObservedObject var store: Workspace
+    @State private var trash: [RecoveryRecord] = []
+    @State private var backups: [RecoveryRecord] = []
+    @State private var versions: [FileVersionRecord] = []
+    @State private var importingBackup = false
+    @State private var busy = false
+    @State private var pendingDelete: RecoveryRecord? = nil
+    @State private var deleteBackup = false
+    @State private var exportURL: URL? = nil
+    @State private var share = false
+    var body: some View {
+        NavigationStack {
+            List {
+                if busy { ProgressView("Đang xử lý…") }
+                Section("Sao lưu Workspace") {
+                    Button { execute { service in _ = try service.backup(); return "Đã tạo bản sao lưu ZIP và mã SHA-256." } } label: { Label("Tạo bản sao lưu",systemImage:"externaldrive.badge.plus") }
+                    Button { importingBackup = true } label: { Label("Nhập ZIP từ Tệp",systemImage:"square.and.arrow.down") }
+                    Text("Khôi phục tạo thư mục mới, không ghi đè dữ liệu hiện tại. Giới hạn ZIP: 512 MB và 5.000 mục.").font(.caption).foregroundColor(.secondary)
+                    ForEach(backups) { item in backupRow(item) }
+                }
+                Section("Lịch sử chỉnh sửa") {
+                    if versions.isEmpty { Text("Chưa có bản chỉnh sửa được ghi nhận.").foregroundColor(.secondary) }
+                    ForEach(versions) { item in versionRow(item) }
+                    Text("Các bản .bak còn trong Workspace có thể được khôi phục thành bản sao riêng. Nếu di chuyển hoặc xóa .bak, lịch sử tương ứng không còn khả dụng.").font(.caption).foregroundColor(.secondary)
+                }
+                Section("Thùng rác") {
+                    if trash.isEmpty { Text("Không có tập tin đã xóa.").foregroundColor(.secondary) }
+                    ForEach(trash) { item in trashRow(item) }
+                }
+            }.disabled(busy).navigationTitle("Khôi phục")
+                .refreshable { reload() }
+                .fileImporter(isPresented:$importingBackup,allowedContentTypes:[.zip],allowsMultipleSelection:false) { result in
+                    switch result {
+                    case .success(let urls): if let url = urls.first { execute { service in _ = try service.importBackup(url); return "Đã nhập ZIP và kiểm tra nội dung. Có thể khôi phục từ danh sách sao lưu." } }
+                    case .failure(let error): store.message = error.localizedDescription
+                    }
+                }
+                .confirmationDialog("Xóa vĩnh viễn?",isPresented:Binding(get:{pendingDelete != nil},set:{if !$0 {pendingDelete = nil}}),titleVisibility:.visible) {
+                    Button("Xóa vĩnh viễn",role:.destructive) { if let item = pendingDelete { let flag = deleteBackup; execute { service in try service.purge(item,backup:flag); return "Đã xóa." } }; pendingDelete = nil }
+                    Button("Hủy",role:.cancel) {pendingDelete = nil}
+                }
+                .sheet(isPresented:$share) { if let url = exportURL { ShareView(url:url) } }
+        }.onAppear { reload() }
+    }
+    private func backupRow(_ item: RecoveryRecord) -> some View {
+        VStack(alignment:.leading,spacing:8) {
+            Label(item.created.formatted(date:.abbreviated,time:.shortened),systemImage:"archivebox")
+            if let hash = item.sha256 { Text(hash).font(.system(.caption2,design:.monospaced)).lineLimit(2).textSelection(.enabled) }
+            Menu("Thao tác") {
+                Button("Kiểm tra SHA-256") { execute { service in try service.verify(item); return "Mã SHA-256 khớp." } }
+                Button("Khôi phục vào thư mục mới") { execute { service in let u = try service.restoreBackup(item); return "Đã khôi phục: " + u.lastPathComponent } }
+                Button("Xuất ZIP") { do { let service = try RecoveryStore(root:store.root); exportURL = service.backupURL(item); share = true } catch { store.message = error.localizedDescription } }
+                Button("Xóa bản sao",role:.destructive) { deleteBackup = true; pendingDelete = item }
+            }.buttonStyle(.borderless)
+        }.padding(.vertical,4)
+    }
+    private func trashRow(_ item: RecoveryRecord) -> some View {
+        VStack(alignment:.leading,spacing:6) {
+            Text(item.name).font(.headline)
+            Text(item.relativePath).font(.caption).foregroundColor(.secondary)
+            Text(item.created.formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundColor(.secondary)
+            Menu("Thao tác") {
+                Button("Khôi phục") { execute { service in let u = try service.restoreTrash(item); return "Đã khôi phục: " + u.lastPathComponent } }
+                Button("Xóa vĩnh viễn",role:.destructive) { deleteBackup = false; pendingDelete = item }
+            }.buttonStyle(.borderless)
+        }.padding(.vertical,4)
+    }
+    private func versionRow(_ item: FileVersionRecord) -> some View {
+        VStack(alignment:.leading,spacing:6) {
+            Text(item.originalPath).font(.headline)
+            Text(item.created.formatted(date:.abbreviated,time:.shortened)).font(.caption).foregroundColor(.secondary)
+            Button("Khôi phục thành bản sao") { execute { service in let u = try service.restoreVersion(item); return "Đã khôi phục: " + u.lastPathComponent } }.buttonStyle(.borderless)
+        }.padding(.vertical,4)
+    }
+    private func reload() {
+        do { let service = try RecoveryStore(root:store.root); trash = try service.records(false); backups = try service.records(true); versions = try service.versions() }
+        catch { store.message = error.localizedDescription }
+    }
+    private func execute(_ action: @escaping (RecoveryStore) throws -> String) {
+        guard !busy else { return }
+        busy = true
+        let root = store.root
+        DispatchQueue.global(qos:.userInitiated).async {
+            let result = Result { try action(RecoveryStore(root:root)) }
+            DispatchQueue.main.async {
+                busy = false
+                reload()
+                store.refresh()
+                switch result { case .success(let message): store.message = message; case .failure(let error): store.message = error.localizedDescription }
+            }
+        }
+    }
+}
+
+
+struct FileVersionRecord: Codable, Identifiable {
+    let id: UUID
+    let originalPath: String
+    let backupPath: String
+    let created: Date
+    let sha256: String
+}
+extension RecoveryStore {
+    private var versionDirectory: URL { base.appendingPathComponent("Versions",isDirectory:true) }
+    private func localRelative(_ url: URL) throws -> String {
+        let resolved = url.standardizedFileURL.resolvingSymlinksInPath()
+        guard resolved != root, within(resolved,root),
+              (try url.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true else { throw RecoveryError.invalid }
+        let path = String(resolved.path.dropFirst(root.path.count+1))
+        guard path.split(separator:"/",omittingEmptySubsequences:false).map(String.init).allSatisfy(safeName) else { throw RecoveryError.invalid }
+        return path
+    }
+    private func localURL(_ path: String) throws -> URL {
+        let parts = path.split(separator:"/",omittingEmptySubsequences:false).map(String.init)
+        guard !parts.isEmpty, parts.allSatisfy(safeName) else { throw RecoveryError.invalid }
+        let url = parts.reduce(root) { $0.appendingPathComponent($1) }
+        guard within(url,root), url.standardizedFileURL.resolvingSymlinksInPath().path == url.standardizedFileURL.path else { throw RecoveryError.invalid }
+        return url
+    }
+    func recordVersion(original: URL, backup: URL) throws {
+        let originalPath = try localRelative(original)
+        let backupPath = try localRelative(backup)
+        guard originalPath != backupPath,
+              (try backup.resourceValues(forKeys:[.isRegularFileKey])).isRegularFile == true else { throw RecoveryError.invalid }
+        let record = FileVersionRecord(id:UUID(),originalPath:originalPath,backupPath:backupPath,created:Date(),sha256:try digest(backup))
+        try JSONEncoder().encode(record).write(to:versionDirectory.appendingPathComponent(record.id.uuidString+".json"),options:.atomic)
+    }
+    func versions() throws -> [FileVersionRecord] {
+        let urls = try fm.contentsOfDirectory(at:versionDirectory,includingPropertiesForKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
+        return urls.compactMap { url in
+            guard let v = try? url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]), v.isRegularFile == true, v.isSymbolicLink != true, (v.fileSize ?? Int.max) <= 16384,
+                  let data = try? Data(contentsOf:url), let record = try? JSONDecoder().decode(FileVersionRecord.self,from:data), url.lastPathComponent == record.id.uuidString+".json" else { return nil }
+            return record
+        }.sorted { $0.created > $1.created }
+    }
+    func restoreVersion(_ record: FileVersionRecord) throws -> URL {
+        let backup = try localURL(record.backupPath)
+        let original = try localURL(record.originalPath)
+        guard (try backup.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey])).isRegularFile == true,
+              try digest(backup) == record.sha256 else { throw RecoveryError.corrupt }
+        let parent = original.deletingLastPathComponent()
+        var isDir: ObjCBool = false
+        let destinationParent = fm.fileExists(atPath:parent.path,isDirectory:&isDir) && isDir.boolValue ? parent : root
+        let ext = original.pathExtension
+        let name = original.deletingPathExtension().lastPathComponent + " (khôi phục)" + (ext.isEmpty ? "" : "."+ext)
+        let dest = unique(destinationParent,name)
+        try fm.copyItem(at:backup,to:dest)
+        do {
+            guard try digest(dest) == record.sha256 else { throw RecoveryError.corrupt }
+        } catch { try? fm.removeItem(at:dest); throw error }
+        return dest
+    }
+    func importBackup(_ source: URL) throws -> RecoveryRecord {
+        let access = source.startAccessingSecurityScopedResource()
+        defer { if access { source.stopAccessingSecurityScopedResource() } }
+        let id = UUID()
+        let dest = box(id,true)
+        try fm.createDirectory(at:dest,withIntermediateDirectories:false)
+        do {
+            let zip = dest.appendingPathComponent("Workspace.zip")
+            var coordinationError: NSError?
+            var copyError: Error?
+            NSFileCoordinator().coordinate(readingItemAt:source,options:[],error:&coordinationError) { readable in
+                do {
+                    let values = try readable.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
+                    guard values.isRegularFile == true, values.isSymbolicLink != true,
+                          let size = values.fileSize, size >= 0, UInt64(size) <= ArchiveTools.limit else { throw ArchiveProblem.tooLarge }
+                    try fm.copyItem(at:readable,to:zip)
+                } catch { copyError = error }
+            }
+            if let error = coordinationError { throw error }
+            if let error = copyError { throw error }
+            let check = dest.appendingPathComponent("Validation",isDirectory:true)
+            try ArchiveTools.unpack(zip,to:check)
+            try fm.removeItem(at:check)
+            let record = RecoveryRecord(id:id,name:source.lastPathComponent,relativePath:"Workspace",created:Date(),sha256:try digest(zip))
+            try write(record,to:dest)
+            return record
+        } catch { try? fm.removeItem(at:dest); throw error }
     }
 }
