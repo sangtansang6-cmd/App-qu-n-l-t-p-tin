@@ -100,3 +100,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V4.2 — Smart Library (candidate)
 - Combined filename/type/extension/minimum-size/modified-date/hidden filters; sort by name, size or recency. Three quick presets and up to 20 saved local filters. Bounded cancellable search, 20,000 entries scanned, 500 displayed, file details integration. Two new regression tests. CI pending.
+
+## V4.3 — Document Studio (candidate)
+- Local content search in supported text documents, case sensitivity, hidden-file selection, snippets and line numbers; paginated read-only text preview, entry to existing editor, three new regression tests. UTF-8 and BOM-marked UTF-16/32 supported for reading. CI pending.
