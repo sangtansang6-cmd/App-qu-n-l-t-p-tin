@@ -629,4 +629,41 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertEqual(result.count,0);XCTAssertEqual(result.skipped,1)
         XCTAssertTrue(fm.fileExists(atPath:file.path))
     }
+
+    func testBoundedReadAndDiskSpacePreflight() throws {
+        let url = folder.appendingPathComponent("sample.txt")
+        let content = Data("example".utf8)
+        try content.write(to:url)
+        XCTAssertEqual(try WorkbenchFiles.readBounded(url,limit:7),content)
+        XCTAssertThrowsError(try WorkbenchFiles.readBounded(url,limit:6))
+        XCTAssertThrowsError(try WorkbenchFiles.readBounded(folder,limit:100))
+        XCTAssertThrowsError(try WorkbenchFiles.requireSpace(folder,bytes:100,available:99))
+        XCTAssertNoThrow(try WorkbenchFiles.requireSpace(folder,bytes:100,available:100))
+    }
+    func testArchiveRefusesRecursiveDestinationAndOverwrite() throws {
+        let source = folder.appendingPathComponent("Source",isDirectory:true)
+        try fm.createDirectory(at:source,withIntermediateDirectories:false)
+        try Data("hello".utf8).write(to:source.appendingPathComponent("file.txt"))
+        let recursive = source.appendingPathComponent("recursive.zip")
+        XCTAssertThrowsError(try ArchiveTools.pack(source,to:recursive))
+        XCTAssertFalse(fm.fileExists(atPath:recursive.path))
+        let existing = folder.appendingPathComponent("existing.zip")
+        let original = Data("existing content".utf8)
+        try original.write(to:existing)
+        XCTAssertThrowsError(try ArchiveTools.pack(source,to:existing))
+        XCTAssertEqual(try Data(contentsOf:existing),original)
+    }
+    func testPackageAggregatePreflightRejectsOverLimitBeforeCopying() throws {
+        let a = folder.appendingPathComponent("large-a.bin")
+        let b = folder.appendingPathComponent("large-b.bin")
+        for url in [a,b] {
+            XCTAssertTrue(fm.createFile(atPath:url.path,contents:nil))
+            let handle = try FileHandle(forWritingTo:url)
+            try handle.truncate(atOffset:300*1024*1024)
+            try handle.close()
+        }
+        let entries = [a,b].map{Entry(url:$0,folder:false,bytes:300*1024*1024,date:nil)}
+        XCTAssertThrowsError(try DataPackages.create(entries,root:folder,destination:folder,custom:true))
+        XCTAssertFalse(fm.fileExists(atPath:folder.appendingPathComponent("SangFile-Data.sangfile").path))
+    }
 }

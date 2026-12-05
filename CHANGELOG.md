@@ -84,3 +84,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.8 — Dragon Signature (candidate)
 - Own design system, dragon seal, branded file and package icons, home hero, dashboard, storage, settings and HEX headers, compact mode and adaptive accent. Existing settings keys and launcher icon preserved. CI pending.
+
+## V3.9 — Dragon Performance (candidate)
+- Bounded text, PLIST and recovery metadata reads; basic text load off the UI actor; stale original check when saving; advisory free-space preflight for backup writes, ZIP packing/extraction and aggregate package input. Reject recursive ZIP destinations and existing destination files. Cancellation/partial scan flags; three regression tests. CI pending.

@@ -131,6 +131,23 @@ enum DataPackages {
         let container = stage.appendingPathComponent("SangFilePackage",isDirectory:true)
         let payload = container.appendingPathComponent("Data",isDirectory:true)
         try fm.createDirectory(at:payload,withIntermediateDirectories:true)
+        guard selected.count <= 4997 else { throw PackageError.limit }
+        var plannedBytes:Int64 = 0, plannedEntries = 0
+        for item in selected {
+            guard WorkbenchFiles.within(item.url,root),item.url != root else {throw PackageError.invalid}
+            let type = try WorkbenchFiles.kind(item.url)
+            if type == .typeDirectory {
+                let scan = WorkspaceScan.read(root:item.url,limit:4997,showHidden:true)
+                guard !scan.limited,scan.bytes <= WorkbenchFiles.maxBytes-plannedBytes else {throw PackageError.limit}
+                plannedEntries += scan.entries.count+1;plannedBytes += scan.bytes
+            } else {
+                let attrs = try fm.attributesOfItem(atPath:item.url.path)
+                guard let bytes = (attrs[.size] as? NSNumber)?.int64Value,bytes >= 0,bytes <= WorkbenchFiles.maxBytes-plannedBytes else {throw PackageError.limit}
+                plannedBytes += bytes;plannedEntries += 1
+            }
+            guard plannedEntries <= 4997 else {throw PackageError.limit}
+        }
+        try WorkbenchFiles.requireSpace(stage,bytes:plannedBytes*2+1_048_576)
         for item in selected {
             guard WorkbenchFiles.within(item.url,root),item.url.standardizedFileURL.resolvingSymlinksInPath() != root.standardizedFileURL.resolvingSymlinksInPath() else { throw PackageError.invalid }
             _ = try WorkbenchFiles.importItem(item.url,into:payload,root:payload)
@@ -184,7 +201,7 @@ enum DataPackages {
         guard try WorkbenchFiles.kind(payload) == .typeDirectory,try WorkbenchFiles.kind(manifestURL) == .typeRegular else { throw PackageError.invalid }
         let size = try manifestURL.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? Int.max
         guard size <= 2_000_000 else { throw PackageError.limit }
-        let manifest = try JSONDecoder().decode(PackageManifest.self,from:Data(contentsOf:manifestURL))
+        let manifest = try JSONDecoder().decode(PackageManifest.self,from:WorkbenchFiles.readBounded(manifestURL,limit:2_000_000))
         guard manifest.version == 1,manifest.files.count <= 4997 else { throw PackageError.invalid }
         let actual = try files(payload)
         let expected = manifest.files.sorted{$0.path < $1.path}

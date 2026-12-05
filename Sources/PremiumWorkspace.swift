@@ -32,11 +32,11 @@ struct WorkspaceScan {
         func children(_ directory: URL) -> FileManager.DirectoryEnumerator? {
             fm.enumerator(at:directory,includingPropertiesForKeys:keys,options:showHidden ? [.skipsSubdirectoryDescendants] : [.skipsHiddenFiles,.skipsSubdirectoryDescendants])
         }
-        guard let first = children(root) else { return result }
+        guard let first = children(root) else { result.limited = true;return result }
         var stack: [FileManager.DirectoryEnumerator] = [first]
         var visited = 0
         while let scan = stack.last {
-            if Task.isCancelled { break }
+            if Task.isCancelled { result.limited = true;break }
             guard let url = scan.nextObject() as? URL else { stack.removeLast(); continue }
             visited += 1
             if visited > max(0,limit) { result.limited = true; break }
@@ -51,7 +51,7 @@ struct WorkspaceScan {
             result.entries.append(e)
             result.counts[FileCategory.classify(e),default:0] += 1
             if directory {
-                if let next = children(url) { stack.append(next) }
+                if let next = children(url) { stack.append(next) } else { result.limited = true }
             } else {
                 result.bytes += e.bytes
             }
