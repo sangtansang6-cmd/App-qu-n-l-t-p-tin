@@ -94,26 +94,12 @@ enum CleanerTools {
         try fm.createDirectory(at:dir,withIntermediateDirectories:true)
         return dir
     }
-    static func cacheFiles(in directory:URL) throws -> [Entry] {
-        let scan = WorkspaceScan.read(root:directory,limit:5000,showHidden:true)
-        return scan.entries.filter{!$0.folder && WorkbenchFiles.within($0.url,directory)}
-    }
-    static func clearCache(_ files:[Entry],directory:URL) throws -> Int {
-        var count = 0
-        for item in files {
-            guard WorkbenchFiles.within(item.url,directory),try WorkbenchFiles.kind(item.url) == .typeRegular else { continue }
-            let values = try item.url.resourceValues(forKeys:[.fileSizeKey,.contentModificationDateKey,.isSymbolicLinkKey])
-            guard values.isSymbolicLink != true,Int64(values.fileSize ?? -1) == item.bytes,values.contentModificationDate == item.date else { continue }
-            try fm.removeItem(at:item.url); count += 1
-        }
-        return count
-    }
+
 }
 struct SmartCleanerView: View {
     @ObservedObject var store:Workspace
     @State private var report:CleanerReport?
-    @State private var cache:[Entry] = []
-    @State private var cacheRoot:URL?
+    @State private var cacheSnapshot:LocalCacheSnapshot?
     @State private var selection:Set<URL> = []
     @State private var busy = false
     @State private var confirm = false
@@ -155,8 +141,8 @@ struct SmartCleanerView: View {
                 }
             }
             Section("Cache riêng của SangFile") {
-                LabeledContent("Cache đã quét",value:sizeText(cache.reduce(0){$0+$1.bytes}))
-                Button("Dọn cache đã quét",role:.destructive) { confirmCache = true }.disabled(cache.isEmpty)
+                LabeledContent("Cache đã quét",value:sizeText(cacheSnapshot?.bytes ?? 0))
+                Button("Dọn cache đã quét",role:.destructive) { confirmCache = true }.disabled(cacheSnapshot?.entries.isEmpty != false)
                 Text("Chỉ dọn SangFileGeneratedCache; không đụng đến dữ liệu tạm của hệ thống, ứng dụng khác hay bản sao lưu.").font(.caption).foregroundColor(.secondary)
             }
             if busy { ProgressView("Đang xử lý…") }
@@ -183,14 +169,11 @@ struct SmartCleanerView: View {
         let root = store.root
         DispatchQueue.global(qos:.utility).async {
             let result = CleanerTools.scan(root:root)
-            let cacheResult = Result { () -> (URL,[Entry]) in
-                let dir = try CleanerTools.cacheDirectory()
-                return (dir,try CleanerTools.cacheFiles(in:dir))
-            }
+            let cacheResult = Result { try LocalAppCache.inspect(LocalAppCache.root()) }
             DispatchQueue.main.async {
                 report = result; busy = false
                 switch cacheResult {
-                case .success(let value): cacheRoot = value.0; cache = value.1
+                case .success(let value): cacheSnapshot = value
                 case .failure(let error): issue = error.localizedDescription
                 }
             }
@@ -213,14 +196,13 @@ struct SmartCleanerView: View {
         }
     }
     private func cleanCache() {
-        guard let directory = cacheRoot,!busy else { return }
-        let files = cache
+        guard let snapshot = cacheSnapshot,!busy else { return }
         busy = true
         DispatchQueue.global(qos:.utility).async {
-            let result = Result { try CleanerTools.clearCache(files,directory:directory) }
+            let result = Result { try LocalAppCache.clean(snapshot,allowedDirectory:LocalAppCache.root()) }
             DispatchQueue.main.async {
-                busy = false; cache = []
-                switch result { case .success(let count): issue = "Đã xóa \(count) tệp cache."; case .failure(let error): issue = error.localizedDescription }
+                busy = false; cacheSnapshot = nil
+                switch result { case .success(let value): issue = "Đã xóa \(value.count) tệp cache; bỏ qua \(value.skipped) tệp."; case .failure(let error): issue = error.localizedDescription }
             }
         }
     }

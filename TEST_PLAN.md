@@ -44,3 +44,5 @@ V3.0: 2 XCTest kiểm tra thay thế local, sao lưu, xung đột, định dạn
 V3.1: kiểm tra round-trip .sangfile, gói hỏng, UTType trong IPA. Kiểm thử mở trực tiếp từ Tệp trên iPhone thật còn cần thực hiện.
 
 V3.2: test dọn cache, bỏ qua tệp thay đổi, giữ tài liệu, từ chối sai root. Kiểm tra UI và nguồn Files/iCloud trên thiết bị thật còn cần thực hiện.
+
+V3.2 regression: preserve changed-size and same-size changed cache content even if timestamp restored; check both UI paths use LocalAppCache.

@@ -52,3 +52,5 @@ V3.0 CI 47483203637 passed 11 HEX + 23 XCTest; artifact 15916644735; merged 8bf4
 V3.1 development: custom .sangfile data package (ZIP manifest v1), exported UTType and document handler, verified preview, share, restore to new Workspace folder. No automatic patching or external writes from package. Individual authorized replacement remains V3.0. Password encryption deferred; not implemented. CI pending, real-device Files opening untested.
 
 V3.1 CI 47483631991 passed 11 HEX + 25 XCTest; merged 1e51ae65ea5e7e68998b6d592e0500bb32cde867. V3.2 development: App Storage Manager, scoped own cache scan/confirmed cleanup, shared folder source listing and bounded read-only statistics; protect External Backups from duplicate cleaner. Not installed-app enumeration or cross-app cache removal. CI pending.
+
+V3.2 CI 47483997290 failed one test (4 assertions): changed cache file was deleted. Fix uses fresh FileManager metadata, identity and SHA-256 fingerprints, shared by both cleaner UIs. Added same-size/same-modification-date regression. New CI pending.

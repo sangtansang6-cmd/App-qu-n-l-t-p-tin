@@ -359,4 +359,19 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try LocalAppCache.clean(snapshot,allowedDirectory:folder))
         XCTAssertTrue(fm.fileExists(atPath:file.path))
     }
+
+    func testLocalCacheRejectsSameSizeContentChange() throws {
+        let cache = folder.appendingPathComponent("Cache",isDirectory:true)
+        try fm.createDirectory(at:cache,withIntermediateDirectories:false)
+        let file = cache.appendingPathComponent("file.tmp")
+        try Data("abc".utf8).write(to:file)
+        let stamp = try XCTUnwrap(fm.attributesOfItem(atPath:file.path)[.modificationDate] as? Date)
+        let snapshot = try LocalAppCache.inspect(cache)
+        try Data("xyz".utf8).write(to:file)
+        try fm.setAttributes([.modificationDate:stamp],ofItemAtPath:file.path)
+        let result = try LocalAppCache.clean(snapshot,allowedDirectory:cache)
+        XCTAssertEqual(result.count,0)
+        XCTAssertEqual(result.skipped,1)
+        XCTAssertEqual(try Data(contentsOf:file),Data("xyz".utf8))
+    }
 }
