@@ -83,6 +83,34 @@ enum FolderAccess {
             return try result.get()
         }
     }
+    // Bounded tree of the explicitly authorized directory only; no private app containers.
+    static func tree(_ source:FolderSource,parts:[String],showHidden:Bool) throws -> ([SourceItem],Bool) {
+        try withSource(source) { root in
+            let folder = try child(root,parts:parts)
+            guard try WorkbenchFiles.kind(folder) == .typeDirectory else { throw FolderSourceError.invalid }
+            var err:NSError?
+            var result:Result<([SourceItem],Bool),Error>?
+            NSFileCoordinator().coordinate(readingItemAt:folder,options:[],error:&err) { readable in
+                result = Result {
+                    let scan = WorkspaceScan.read(root:readable,limit:2000,showHidden:showHidden)
+                    let prefix = readable.standardizedFileURL.resolvingSymlinksInPath().path + "/"
+                    var output:[SourceItem] = []
+                    for entry in scan.entries {
+                        let path = entry.url.standardizedFileURL.resolvingSymlinksInPath().path
+                        guard path.hasPrefix(prefix) else { continue }
+                        let suffix = String(path.dropFirst(prefix.count)).split(separator:"/",omittingEmptySubsequences:false).map(String.init)
+                        let full = parts+suffix
+                        guard valid(full),let name = full.last else { continue }
+                        output.append(SourceItem(name:name,components:full,directory:entry.folder,bytes:entry.bytes))
+                    }
+                    return (output,scan.limited)
+                }
+            }
+            if let err = err { throw err }
+            guard let result = result else { throw FolderSourceError.invalid }
+            return try result.get()
+        }
+    }
     static func importCopy(_ source:FolderSource,parts:[String],destination:URL,workspace:URL) throws -> URL {
         try withSource(source) { root in
             let item = try child(root,parts:parts)
@@ -104,6 +132,8 @@ struct ConnectedFoldersView: View {
     @State private var busy = false
     @State private var issue:String?
     @State private var search = ""
+    @State private var treeMode = false
+    @State private var treeLimited = false
     @State private var removeSource:FolderSource?
     var body: some View {
         NavigationStack {
@@ -113,6 +143,9 @@ struct ConnectedFoldersView: View {
                         Text(source.name + "/" + parts.joined(separator:"/")).font(.footnote).textSelection(.enabled)
                         Button { if parts.isEmpty { active = nil; rows = [] } else { parts.removeLast(); reload() } } label:{Label("Quay lại",systemImage:"chevron.left")}
                         Toggle("Hiện tệp ẩn",isOn:$showHidden).onChange(of:showHidden) { _ in reload() }
+                        Toggle("Duyệt dạng cây",isOn:$treeMode).onChange(of:treeMode) { _ in reload() }
+                        if treeLimited { Text("Cây thư mục giới hạn 2.000 mục. Mở nhánh con để xem thêm.").font(.caption) }
+                        Button("Quét lại thư mục") { reload() }
                     }
                     Section("Nội dung chỉ đọc") {
                         ForEach(rows.filter{search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)}) { item in
@@ -122,6 +155,8 @@ struct ConnectedFoldersView: View {
                                 } label:{
                                     VStack(alignment:.leading,spacing:4) {
                                         Label(item.name,systemImage:item.directory ? "folder.fill" : "doc")
+                                            .padding(.leading,treeMode ? CGFloat(min(8,max(0,item.components.count-parts.count-1))*12) : 0)
+                                        if treeMode { Text(item.components.joined(separator:"/")).font(.caption2).lineLimit(2).foregroundColor(.secondary) }
                                         if !item.directory { Text(sizeText(item.bytes)).font(.caption).foregroundColor(.secondary) }
                                     }
                                 }.buttonStyle(.plain)
@@ -165,12 +200,16 @@ struct ConnectedFoldersView: View {
     private func reload() {
         guard let source = active,!busy else { return }
         busy = true; issue = nil; rows = []
-        let path = parts, hidden = showHidden
+        let path = parts, hidden = showHidden, tree = treeMode
+        treeLimited = false
         DispatchQueue.global(qos:.userInitiated).async {
-            let result = Result { try FolderAccess.list(source,parts:path,showHidden:hidden) }
+            let result = Result { () -> ([SourceItem],Bool) in
+                if tree { return try FolderAccess.tree(source,parts:path,showHidden:hidden) }
+                return (try FolderAccess.list(source,parts:path,showHidden:hidden),false)
+            }
             DispatchQueue.main.async {
                 busy = false
-                switch result { case .success(let entries): rows = entries; case .failure(let error): issue = error.localizedDescription }
+                switch result { case .success(let value): rows = value.0;treeLimited = value.1; case .failure(let error): issue = error.localizedDescription }
             }
         }
     }
