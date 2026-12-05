@@ -765,4 +765,32 @@ final class LegacyWorkspaceTests: XCTestCase {
         try fm.createSymbolicLink(at:link,withDestinationURL:file)
         XCTAssertThrowsError(try DocumentStudio.text(link,root:folder))
     }
+
+    func testAppDataHubImportsAreSeparateAndPreserveOriginal() throws {
+        let source = folder.appendingPathComponent("notes.txt")
+        let original = Data("sample export".utf8)
+        try original.write(to:source)
+        let a = try AppDataHub.importCopy(source,root:folder,group:"TikTok")
+        let b = try AppDataHub.importCopy(source,root:folder,group:"Free Fire")
+        XCTAssertNotEqual(a,b)
+        XCTAssertEqual(try Data(contentsOf:a),original)
+        XCTAssertEqual(try Data(contentsOf:b),original)
+        XCTAssertEqual(try Data(contentsOf:source),original)
+        let c = try AppDataHub.importCopy(source,root:folder,group:"TikTok")
+        XCTAssertNotEqual(a,c)
+        let base = try AppDataHub.directory(root:folder,group:"TikTok")
+        let scan = WorkspaceScan.read(root:base,limit:5000,showHidden:true)
+        XCTAssertEqual(scan.entries.filter{!$0.folder}.count,2)
+        XCTAssertEqual(scan.bytes,Int64(original.count*2))
+    }
+    func testAppDataHubCustomGroupAndPathSafety() throws {
+        _ = try AppDataHub.directory(root:folder,group:"My exports",create:true)
+        XCTAssertTrue(try AppDataHub.groups(root:folder).contains("My exports"))
+        XCTAssertThrowsError(try AppDataHub.directory(root:folder,group:"../bad",create:true))
+        let hub = try AppDataHub.directory(root:folder)
+        let target = folder.appendingPathComponent("target",isDirectory:true)
+        try fm.createDirectory(at:target,withIntermediateDirectories:false)
+        try fm.createSymbolicLink(at:hub.appendingPathComponent("Linked"),withDestinationURL:target)
+        XCTAssertThrowsError(try AppDataHub.directory(root:folder,group:"Linked",create:true))
+    }
 }
