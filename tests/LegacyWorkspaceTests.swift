@@ -733,4 +733,36 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try SmartLibraryPresets.encode([preset,preset]))
         XCTAssertFalse(SmartLibraryFilter(minimumMiB:-1).valid)
     }
+
+    func testDocumentStudioFindsLinesAndHonorsCase() throws {
+        let file = folder.appendingPathComponent("notes.txt")
+        try Data("first\nDragon Pro\nlast dragon\n".utf8).write(to:file)
+        let hidden = folder.appendingPathComponent(".private.txt")
+        try Data("Dragon".utf8).write(to:hidden)
+        let report = DocumentStudio.search(root:folder,query:"dragon",caseSensitive:false,hidden:false)
+        XCTAssertEqual(report.hits.map{$0.line},[2,3])
+        XCTAssertTrue(report.hits.allSatisfy{$0.entry.name == "notes.txt"})
+        let exact = DocumentStudio.search(root:folder,query:"Dragon",caseSensitive:true,hidden:false)
+        XCTAssertEqual(exact.hits.map{$0.line},[2])
+    }
+    func testDocumentStudioRejectsBinaryAndOverLimit() throws {
+        let file = folder.appendingPathComponent("binary.txt")
+        try Data([0,1,2]).write(to:file)
+        XCTAssertThrowsError(try DocumentStudio.text(file,root:folder))
+        let big = folder.appendingPathComponent("large.txt")
+        try Data(repeating:65,count:DocumentStudio.perFile+1).write(to:big)
+        XCTAssertThrowsError(try DocumentStudio.text(big,root:folder))
+        let report = DocumentStudio.search(root:folder,query:"A",caseSensitive:true,hidden:true)
+        XCTAssertEqual(report.skipped,2)
+        XCTAssertTrue(report.hits.isEmpty)
+    }
+    func testDocumentStudioReadsUTF16AndRefusesSymlinks() throws {
+        let file = folder.appendingPathComponent("unicode.txt")
+        let data = try XCTUnwrap("Tiếng Việt".data(using:.utf16))
+        try data.write(to:file)
+        XCTAssertEqual(try DocumentStudio.text(file,root:folder),"Tiếng Việt")
+        let link = folder.appendingPathComponent("link.txt")
+        try fm.createSymbolicLink(at:link,withDestinationURL:file)
+        XCTAssertThrowsError(try DocumentStudio.text(link,root:folder))
+    }
 }
