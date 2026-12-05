@@ -28,3 +28,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 ## V1.5 (development)
 - Trình tải HTTPS lưu Workspace/Downloads, hàng đợi 20 tác vụ, giới hạn 512 MB, kiểm tra dung lượng và chuyển hướng HTTPS, không ghi đè.
 - Tạm dừng/tiếp tục nếu URLSession hỗ trợ; tải lại nếu không có resume data. Lịch sử thành công lưu cục bộ.
+
+## V2.0 development
+- Dashboard, lưới/danh sách, tab thư mục, phân loại, tìm kiếm đệ quy, lịch sử mở gần đây, chọn nhiều và thao tác nhóm, theme sáng/tối.

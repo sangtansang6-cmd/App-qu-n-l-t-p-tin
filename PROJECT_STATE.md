@@ -26,3 +26,7 @@ V1.4 đã vượt qua 11 ca HEX và 8 XCTest, build 47470168506, artifact 159109
 
 ## V1.5 — development
 Thêm trình tải HTTPS, hàng đợi tuần tự, đo byte/giây, pause bằng resume data, lịch sử thành công, kiểm tra dung lượng và tên file. Hàng đợi chỉ tồn tại trong phiên; chưa kiểm thử mạng thật hoặc chạy nền. Chờ CI.
+
+V1.5: CI 47470541771 đạt 11 HEX + 10 XCTest, artifact 15910804022; merge f089320efd471083d7b886b4c2b496c0757e5fc7.
+
+V2.0 development: dashboard, grid/list, tối đa 6 tab thư mục trong phiên, lọc loại, tìm toàn Workspace giới hạn 20.000 mục/500 kết quả, lịch sử mở file, batch copy/move/trash tối đa 100 mục, theme. Chờ CI và kiểm thử giao diện thực tế.
