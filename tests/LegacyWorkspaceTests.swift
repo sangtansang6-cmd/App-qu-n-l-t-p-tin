@@ -447,4 +447,48 @@ final class LegacyWorkspaceTests: XCTestCase {
         try Data("corrupt JSON".utf8).write(to:catalog)
         XCTAssertThrowsError(try PackageLibraryIndex.load(catalog))
     }
+
+    func testReplacementHistoryAndVerifiedRestore() throws {
+        let source = folder.appendingPathComponent("source.json")
+        let target = folder.appendingPathComponent("target.json")
+        let old = Data("{\"x\":1}".utf8), new = Data("{\"x\":2}".utf8)
+        try old.write(to:target); try new.write(to:source)
+        let p = try SharedReplacement.preview(source,target:target,root:folder)
+        XCTAssertEqual(p.targetText,String(data:old,encoding:.utf8))
+        XCTAssertEqual(p.sourceText,String(data:new,encoding:.utf8))
+        let backup = try SharedReplacement.replace(source,target:target,root:folder,expected:p,requireScope:false)
+        let history = try ReplacementHistory.records(folder)
+        XCTAssertEqual(history.count,1)
+        let record = try XCTUnwrap(history.first)
+        XCTAssertTrue(record.completed)
+        XCTAssertEqual(record.originalHash,SharedReplacement.hash(old))
+        XCTAssertEqual(try ReplacementHistory.backup(record,root:folder),backup)
+        let restore = try SharedReplacement.preview(backup,target:target,root:folder)
+        try ReplacementHistory.checkRestore(record,source:backup,target:target,preview:restore,root:folder)
+        let secondBackup = try SharedReplacement.replace(backup,target:target,root:folder,expected:restore,requireScope:false)
+        XCTAssertEqual(try Data(contentsOf:target),old)
+        XCTAssertEqual(try Data(contentsOf:secondBackup),new)
+        XCTAssertEqual(try ReplacementHistory.records(folder).count,2)
+    }
+    func testReplacementRejectsStaleRestoreAndTamperedBackup() throws {
+        let source = folder.appendingPathComponent("source.json")
+        let target = folder.appendingPathComponent("target.json")
+        try Data("{\"x\":1}".utf8).write(to:target)
+        try Data("{\"x\":2}".utf8).write(to:source)
+        let p = try SharedReplacement.preview(source,target:target,root:folder)
+        let backup = try SharedReplacement.replace(source,target:target,root:folder,expected:p,requireScope:false)
+        let record = try XCTUnwrap(ReplacementHistory.records(folder).first)
+        try Data("{\"x\":3}".utf8).write(to:target)
+        let restore = try SharedReplacement.preview(backup,target:target,root:folder)
+        XCTAssertThrowsError(try ReplacementHistory.checkRestore(record,source:backup,target:target,preview:restore,root:folder))
+        XCTAssertThrowsError(try SharedReplacement.preview(source,target:backup,root:folder))
+        try Data("{\"x\":4}".utf8).write(to:backup)
+        XCTAssertThrowsError(try ReplacementHistory.backup(record,root:folder))
+    }
+    func testReplacementRejectsDisguisedExecutableAndInvalidImage() throws {
+        XCTAssertThrowsError(try SharedReplacement.validate(Data([0xcf,0xfa,0xed,0xfe,0]),ext:"bin"))
+        XCTAssertThrowsError(try SharedReplacement.validate(Data([0x7f,0x45,0x4c,0x46]),ext:"dat"))
+        XCTAssertThrowsError(try SharedReplacement.validate(Data("not an image".utf8),ext:"png"))
+        XCTAssertNoThrow(try SharedReplacement.validate(Data("plain text".utf8),ext:"txt"))
+    }
 }

@@ -15,3 +15,5 @@ Khi lưu HEX, cần đủ chỗ cho cả bản sao gốc và tệp tạm, tươn
 V3.3 candidate: physical-device file protection and peak memory unverified; temporary plaintext may survive abnormal termination; no secure erasure guarantees. Current 32 MiB encrypted ZIP limit. V3.4–V4.0 not yet implemented.
 
 V3.4 candidate: catalog annotations stored locally, keyed by relative path and file metadata; moving/renaming files may lose the association. 500 records / 8 MiB catalog / 10,000 scanned entries. Verification time is session-only and is not proof of current content or publisher authenticity. Physical-device UI untested.
+
+V3.5: provider-dependent atomic writes, physical-device permission behavior and failure recovery not yet validated. Restore requires explicit reselection and matching filename/current SHA-256; no persistent access to external files. Text preview limited to first 4096 UTF-8 bytes, binary preview is size/hash only; signature validation is not full content validation. Journal may remain pending if final status update fails; backup is retained.

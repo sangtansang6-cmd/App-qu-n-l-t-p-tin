@@ -11,3 +11,5 @@ Chỉ xử lý tập tin do người dùng nhập hoặc tạo trong Workspace. 
 Khi báo lỗi liên quan tập tin nhạy cảm, ghi lại phiên bản, thao tác và hậu quả bằng dữ liệu mẫu. Liên hệ riêng với chủ dự án Tấn Sang trước khi chia sẻ tập tin thực.
 
 V3.3 candidate: AES-256-GCM (CryptoKit), PBKDF2-HMAC-SHA256 (CommonCrypto), 600,000 iterations, random salt and nonce. Authentication precedes ZIP extraction; password and plaintext are not persisted as settings. No promise of secure erasure or crash-proof temporary cleanup. Password strength matters. Encrypted ZIP limited to 32 MiB to bound memory; restored files are ordinary Workspace documents. Independent security review and device testing pending.
+
+V3.5 candidate: use authorized document URLs, restrict replacement formats and reject known executable/archive signatures. Keep verified original and pending journal before write; revalidate SHA-256 at commit. Restore checks original backup and selected destination hash; never auto-execute a package. A journal entry is local recovery metadata, not a signature or evidence of authorship.
