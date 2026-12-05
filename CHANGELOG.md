@@ -75,3 +75,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.5.1 — Storage Manager Pro (candidate)
 - Inventory of the app-owned Library/Caches and temporary directory; selectively delete eligible cache files with fingerprint checks and explicit confirmation. Framework/database cache files excluded; clear HTTP responses via URLCache.shared. Filesystem capacity/free space, observed change after cleanup, bounded tree view for authorized folders and hidden-file toggle. Three new regression tests; CI pending.
+
+## V3.6 — Advanced File Workbench (candidate)
+- Read-only file comparison with streaming byte differences, first 64 offsets, size/tail checks, bounded JSON/PLIST normalization and XML/text line comparison. Signature mismatch warnings, encoding hints, SHA-256/SHA-512 comparison and header bytes. HEX page count. Four new XCTest regressions; CI pending.
