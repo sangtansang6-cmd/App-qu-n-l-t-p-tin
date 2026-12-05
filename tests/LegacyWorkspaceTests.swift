@@ -331,4 +331,47 @@ final class LegacyWorkspaceTests: XCTestCase {
         try Data("not a package".utf8).write(to:bad)
         XCTAssertThrowsError(try DataPackages.inspect(bad,root:folder))
     }
+
+    func testLocalCacheCleanupLeavesDocumentsAndChangedFiles() throws {
+        let cache = folder.appendingPathComponent("Cache",isDirectory:true)
+        try fm.createDirectory(at:cache,withIntermediateDirectories:false)
+        let a = cache.appendingPathComponent("a.tmp"), b = cache.appendingPathComponent("b.tmp")
+        let document = folder.appendingPathComponent("document.txt")
+        try Data("abc".utf8).write(to:a)
+        try Data("xyz".utf8).write(to:b)
+        try Data("keep".utf8).write(to:document)
+        let snapshot = try LocalAppCache.inspect(cache)
+        XCTAssertEqual(snapshot.bytes,6)
+        try Data("changed".utf8).write(to:b)
+        let result = try LocalAppCache.clean(snapshot,allowedDirectory:cache)
+        XCTAssertEqual(result.count,1)
+        XCTAssertEqual(result.bytes,3)
+        XCTAssertEqual(result.skipped,1)
+        XCTAssertTrue(fm.fileExists(atPath:document.path))
+        XCTAssertTrue(fm.fileExists(atPath:b.path))
+    }
+    func testLocalCacheRejectsWrongRoot() throws {
+        let cache = folder.appendingPathComponent("Cache",isDirectory:true)
+        try fm.createDirectory(at:cache,withIntermediateDirectories:false)
+        let file = cache.appendingPathComponent("file.tmp")
+        try Data("x".utf8).write(to:file)
+        let snapshot = try LocalAppCache.inspect(cache)
+        XCTAssertThrowsError(try LocalAppCache.clean(snapshot,allowedDirectory:folder))
+        XCTAssertTrue(fm.fileExists(atPath:file.path))
+    }
+
+    func testLocalCacheRejectsSameSizeContentChange() throws {
+        let cache = folder.appendingPathComponent("Cache",isDirectory:true)
+        try fm.createDirectory(at:cache,withIntermediateDirectories:false)
+        let file = cache.appendingPathComponent("file.tmp")
+        try Data("abc".utf8).write(to:file)
+        let stamp = try XCTUnwrap(fm.attributesOfItem(atPath:file.path)[.modificationDate] as? Date)
+        let snapshot = try LocalAppCache.inspect(cache)
+        try Data("xyz".utf8).write(to:file)
+        try fm.setAttributes([.modificationDate:stamp],ofItemAtPath:file.path)
+        let result = try LocalAppCache.clean(snapshot,allowedDirectory:cache)
+        XCTAssertEqual(result.count,0)
+        XCTAssertEqual(result.skipped,1)
+        XCTAssertEqual(try Data(contentsOf:file),Data("xyz".utf8))
+    }
 }

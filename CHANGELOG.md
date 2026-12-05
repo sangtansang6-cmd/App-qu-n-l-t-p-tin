@@ -58,3 +58,8 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.1 SangFile Package Manager (development)
 - Định dạng .sangfile, tạo và chia sẻ, xem trước manifest, mở qua Tệp, khôi phục không ghi đè. Giữ tương thích ZIP. Không mã hóa mật khẩu trong bản này.
+
+## V3.2 App Storage Manager (development)
+- Dọn cache riêng có xác nhận, thống kê thư mục được chia sẻ, truy cập nguồn đã cấp quyền. Không liệt kê app cài đặt hay xóa cache app khác.
+
+- V3.2 fix: avoid stale URL metadata during cache cleanup; use bounded SHA-256 fingerprints and fresh file identity in both cleanup screens.
