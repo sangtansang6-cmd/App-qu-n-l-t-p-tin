@@ -31,3 +31,19 @@ V3.3 — authenticated package encryption (in development); V3.4 — Package Lib
 
 ## V4.0 release gate
 V3.2–V3.8 CI and merge confirmed. V3.9 and V4.0 are candidates until exact commit CI passes and sequential merges complete. V4.0 adds release traceability, local diagnostics and integrated help. Physical-device acceptance is a separate pending milestone. Do not claim 100% device readiness based on CI alone.
+
+## V4.1–V5.0 — Dragon Pro roadmap
+V4.0 CI passed 60/60; main merge b204f5920349c1693370b210e27a6ea93ac5d17e. New milestones (proposed scope; each gated by CI):
+| Version | Scope | Acceptance |
+|---|---|---|
+| V4.1 | App Data Explorer | Own data and authorized Files sources, hidden-file visibility, read-only inventory |
+| V4.2 | Smart Library | Combined filters, local saved presets, bounded search |
+| V4.3 | Document Studio | Bounded content search, document previews and editor refinements |
+| V4.4 | Media Center | Local image/video/audio previews and metadata using public APIs |
+| V4.5 | Package Studio | Compatible .sangfile catalog, package versions, integrity checks |
+| V4.6 | Backup Center | Review, compare, export and recover backups without overwrite |
+| V4.7 | Privacy Center | Device authentication for app privacy, explicit recovery behavior |
+| V4.8 | Cloud Connect | User-authorized iCloud Drive and Files providers, conflict handling |
+| V4.9 | Dragon Performance 2 | Profiling, responsiveness, memory bounds, regression fixes |
+| V5.0 | Dragon Ultimate | Original UI polish, compatibility audit, reproducible release |
+Keep iOS 16, ARM64, bundle ID, Workspace, old package formats, local preferences and Vietnamese UI. No other-app private container enumeration or sandbox bypass. Device authentication does not imply encryption. Cloud access depends on provider authorization. No stable release claims before verified CI; physical iPhone acceptance separate.
