@@ -110,7 +110,7 @@ struct HomeView: View {
             FilesView(store:store).tabItem { Label("Tập tin",systemImage:"folder") }
             FavoritesView(store:store).tabItem { Label("Yêu thích",systemImage:"star") }
             StorageView(store:store).tabItem { Label("Dung lượng",systemImage:"internaldrive") }
-            NavigationStack { List { Section("Ứng dụng") { LabeledContent("Phiên bản",value:"1.2"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
+            NavigationStack { List { Section("Ứng dụng") { LabeledContent("Phiên bản",value:Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
         }.tint(.blue).alert("SangFile Pro",isPresented:Binding(get:{store.message != nil},set:{if !$0 {store.message = nil}})) { Button("OK") {store.message = nil} } message: { Text(store.message ?? "") }
     }
 }
@@ -130,6 +130,7 @@ struct FilesView: View {
     @State private var deleting: Entry? = nil
     @State private var preview: Entry? = nil
     @State private var editing: Entry? = nil
+    @State private var hexEditing: Entry?
     @State private var plistEditing: Entry? = nil
     @State private var sharing: Entry? = nil
     @State private var sort = "Tên"
@@ -151,6 +152,9 @@ struct FilesView: View {
             .sheet(item:$preview) { QuickPreview(url:$0.url) }
             .sheet(item:$sharing) { ShareView(url:$0.url) }
             .sheet(item:$editing) { TextEditorView(item:$0,store:store) }
+            .sheet(item: $hexEditing, onDismiss: { store.refresh() }) { item in
+                HexEditorView(url: item.url, workspaceURL: store.root)
+            }
             .sheet(item:$plistEditing) { PlistEditorPro(item:$0,store:store) }
             .sheet(item:$archivePreview) { ArchiveBrowser(item:$0) }
         }.onAppear {store.refresh()}
@@ -162,6 +166,11 @@ struct FilesView: View {
                         Button { if item.folder { store.go(item.url); query = "" } else if isArchive(item) { archivePreview = item } else { preview = item } } label: { FileRow(item:item) }.buttonStyle(.plain).contextMenu {
                             if !item.folder { Button { preview = item } label: {Label("Xem trước",systemImage:"eye")}; if canEdit(item) {Button { editing = item } label:{Label("Chỉnh sửa văn bản",systemImage:"square.and.pencil")}}; Button {sharing = item} label:{Label("Chia sẻ",systemImage:"square.and.arrow.up")} }
                             if !item.folder && ["plist","mobileconfig"].contains(item.url.pathExtension.lowercased()) && item.bytes <= 2_000_000 { Button { plistEditing = item } label: { Label("Chỉnh sửa PLIST dạng cây",systemImage:"list.bullet.indent") } }
+                            if !item.folder {
+                                Button { hexEditing = item } label: {
+                                    Label("Chỉnh sửa HEX và phân tích", systemImage: "number")
+                                }
+                            }
                             archiveActions(item)
                             Button { store.favorite(item.url) } label: {Label(store.favorites.contains(store.relative(item.url)) ? "Bỏ yêu thích" : "Yêu thích",systemImage:"star")}
                             Button { store.clipboard = item.url; store.moving = false } label:{Label("Sao chép",systemImage:"doc.on.doc")}
