@@ -139,13 +139,13 @@ struct AppDataExplorerView:View {
                     Text("Không có quyền truy cập mặc định. Chỉ những thư mục tài liệu được người dùng chọn qua Tệp mới xuất hiện ở trên. Đây không phải danh sách ứng dụng đã cài.").font(.caption).foregroundColor(.secondary)
                 }
             }
-            if busy {ProgressView("Đang đọc…");Button("Hủy"){job?.cancel()}}
+            if busy {ProgressView("Đang đọc…");Button("Hủy"){job?.cancel();job = nil;busy = false;issue = "Đã hủy quét."}}
             if let issue = issue {Text(issue).font(.caption).foregroundColor(.secondary)}
         }.navigationTitle("Dữ liệu ứng dụng").navigationBarTitleDisplayMode(.inline)
             .searchable(text:$query,prompt:"Tìm trong thư mục")
-            .sheet(isPresented:$showSources){ConnectedFoldersView(store:store)}
-            .sheet(item:$selectedSource){source in ConnectedFoldersView(store:store,initialSource:source)}
-            .onDisappear {job?.cancel()}
+            .sheet(isPresented:$showSources,onDismiss:{sourceStates = [:]}){ConnectedFoldersView(store:store)}
+            .sheet(item:$selectedSource,onDismiss:{sourceStates = [:]}){source in ConnectedFoldersView(store:store,initialSource:source)}
+            .onDisappear {job?.cancel();job = nil;busy = false}
     }
     private func row(_ item:SourceItem) -> some View {
         HStack {
