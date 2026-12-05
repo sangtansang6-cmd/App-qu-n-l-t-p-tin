@@ -42,3 +42,6 @@ V2.3: nguồn thư mục qua Files picker, bookmark cục bộ, đọc và sao c
 V2.4: Smart Cleaner quét trùng nội dung theo SHA-256, không chọn sẵn, giữ ít nhất một bản, kiểm tra lại trước khi chuyển vào thùng rác; cache riêng có xác nhận. Chờ CI V2.3/V2.4. Cache mới chưa có dữ liệu sinh ra nên có thể trống; không quét hệ thống.
 
 V2.5 development: selective ZIP packages with per-file SHA-256 manifest, verification and non-overwriting restore. CI pending; no external app container access.
+
+V2.4 CI 47482144337 đạt 11 HEX + 20 XCTest, merge b74814a06a5d201c6d6eee77d9bd492d914dd737.
+V2.6 development: breadcrumb, quick tools, compact mode, accent, dragon icon from verified compressed 180px source, upscaled to 1024 for asset. Full-res original pending manual upload. CI pending; UI not device-tested.

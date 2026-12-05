@@ -48,3 +48,7 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V2.5 Data Packages (development)
 - Tạo gói ZIP từ mục đã chọn, manifest SHA-256, xác minh và khôi phục vào thư mục mới.
+
+## V2.6 Dragon Edition (development)
+- Logo rồng (bản nén) và quy trình kiểm tra icon RGB 1024.
+- Breadcrumb, thanh công cụ nhanh, chế độ thu gọn, màu nhấn.

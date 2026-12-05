@@ -1,19 +1,14 @@
 from pathlib import Path
-import struct, zlib
+import hashlib, subprocess, struct
+
 p = Path("Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
+source = Path("branding/dragon-preview.jpg")
+# A manually committed full-resolution AppIcon.png always takes precedence.
 if not p.exists():
-    n = 1024
-    rows = []
-    for y in range(n):
-        row = bytearray([0])
-        for x in range(n):
-            color = (23, 102, 196)
-            if (190 <= x < 834 and 350 <= y < 740) or (190 <= x < 450 and 270 <= y < 350):
-                color = (246, 250, 255)
-            if 245 <= x < 779 and 425 <= y < 680:
-                color = (112, 182, 255)
-            row.extend(color)
-        rows.append(row)
-    def chunk(tag, data):
-        return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data)&0xffffffff)
-    p.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(rows),9))+chunk(b"IEND",b""))
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == "91de07a55e7fb445a6dfe0af7cd744bffb41cc2e6ce738cb00cb40ebd3962b7a"
+    subprocess.run(["sips", "-s", "format", "png", "-z", "1024", "1024", str(source), "--out", str(p)], check=True)
+data = p.read_bytes()
+assert data[:8] == b"\x89PNG\r\n\x1a\n"
+assert struct.unpack(">II", data[16:24]) == (1024, 1024)
+assert data[25] == 2, "App icon must be RGB without alpha"
+print("Verified 1024x1024 RGB AppIcon")
