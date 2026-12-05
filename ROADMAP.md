@@ -28,3 +28,6 @@ V3.2 ưu tiên quản lý dung lượng và thư mục được chia sẻ; mã h
 V3.3 — authenticated package encryption (in development); V3.4 — Package Library; V3.5 — Safe Data Replacement; V3.6 — Advanced File Workbench; V3.7 — Storage Optimization; V3.8 — Dragon Premium UI; V3.9 — Stability & Performance; V4.0 — Dragon Pro. Each release requires CI and preservation of existing features.
 
 - V3.5.1 Storage Manager Pro: improve authorized folder visibility and app-owned cache cleanup before V3.6. No sandbox bypass.
+
+## V4.0 release gate
+V3.2–V3.8 CI and merge confirmed. V3.9 and V4.0 are candidates until exact commit CI passes and sequential merges complete. V4.0 adds release traceability, local diagnostics and integrated help. Physical-device acceptance is a separate pending milestone. Do not claim 100% device readiness based on CI alone.
