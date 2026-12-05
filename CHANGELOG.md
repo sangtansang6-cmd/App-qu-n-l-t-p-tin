@@ -87,3 +87,10 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.9 — Dragon Performance (candidate)
 - Bounded text, PLIST and recovery metadata reads; basic text load off the UI actor; stale original check when saving; advisory free-space preflight for backup writes, ZIP packing/extraction and aggregate package input. Reject recursive ZIP destinations and existing destination files. Cancellation/partial scan flags; three regression tests. CI pending.
+
+## V4.0 — Dragon Pro Edition (release candidate)
+- Consolidate V3.2–V3.9, keep existing data paths, user preferences and .sangfile compatibility.
+- Add local read-only system diagnostics and built-in Vietnamese guide.
+- Add end-to-end encrypted package restore and integrity comparison regression.
+- Verify version/build, ARM64, iOS target, UTI, unsigned IPA contents and ship SHA-256/commit metadata with artifact.
+- Release gated on sequential predecessor CI and candidate CI. Physical-device verification pending.
