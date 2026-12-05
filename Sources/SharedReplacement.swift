@@ -127,17 +127,28 @@ enum SharedReplacement {
         guard let text = String(data:slice,encoding:.utf8),!text.contains("\0") else { return nil }
         return text + (data.count > slice.count ? "\n… (đã giới hạn xem trước)" : "")
     }
-    static func sourceData(_ source:URL,root:URL) throws -> Data {
-        guard WorkbenchFiles.within(source,root),supports(source) else { throw SharedReplaceError.invalid }
-        let data = try read(source)
-        try validate(data,ext:source.pathExtension)
-        return data
+    static func sourceData(_ source:URL,root:URL,allowExternalSource:Bool = false) throws -> Data {
+        guard supports(source) else { throw SharedReplaceError.invalid }
+        if WorkbenchFiles.within(source,root) {
+            let data = try read(source)
+            try validate(data,ext:source.pathExtension)
+            return data
+        }
+        guard allowExternalSource else { throw SharedReplaceError.invalid }
+        let access = source.startAccessingSecurityScopedResource()
+        defer { if access { source.stopAccessingSecurityScopedResource() } }
+        guard access else { throw SharedReplaceError.permission }
+        return try WorkbenchFiles.coordinated(source) { readable in
+            let data = try read(readable)
+            try validate(data,ext:source.pathExtension)
+            return data
+        }
     }
-    static func preview(_ source:URL,target:URL,root:URL) throws -> SharedReplacePreview {
+    static func preview(_ source:URL,target:URL,root:URL,allowExternalSource:Bool = false) throws -> SharedReplacePreview {
         guard matching(source,target) else { throw SharedReplaceError.format }
         guard !WorkbenchFiles.within(target,root.appendingPathComponent("External Backups",isDirectory:true)) else { throw SharedReplaceError.invalid }
         guard source.standardizedFileURL.resolvingSymlinksInPath() != target.standardizedFileURL.resolvingSymlinksInPath() else { throw SharedReplaceError.sameFile }
-        let data = try sourceData(source,root:root)
+        let data = try sourceData(source,root:root,allowExternalSource:allowExternalSource)
         return try WorkbenchFiles.coordinated(target) { readable in
             let old = try read(readable)
             try validate(old,ext:target.pathExtension)
@@ -145,11 +156,11 @@ enum SharedReplacement {
         }
     }
     // Only called with a destination selected through the system document picker.
-    static func replace(_ source:URL,target:URL,root:URL,expected:SharedReplacePreview,requireScope:Bool = true) throws -> URL {
+    static func replace(_ source:URL,target:URL,root:URL,expected:SharedReplacePreview,requireScope:Bool = true,allowExternalSource:Bool = false) throws -> URL {
         guard matching(source,target) else { throw SharedReplaceError.format }
         guard !WorkbenchFiles.within(target,root.appendingPathComponent("External Backups",isDirectory:true)) else { throw SharedReplaceError.invalid }
         guard source.standardizedFileURL.resolvingSymlinksInPath() != target.standardizedFileURL.resolvingSymlinksInPath() else { throw SharedReplaceError.sameFile }
-        let data = try sourceData(source,root:root)
+        let data = try sourceData(source,root:root,allowExternalSource:allowExternalSource)
         guard hash(data) == expected.sourceHash else { throw SharedReplaceError.changed }
         let access = target.startAccessingSecurityScopedResource()
         defer { if access { target.stopAccessingSecurityScopedResource() } }
