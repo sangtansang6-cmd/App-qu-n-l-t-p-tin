@@ -60,3 +60,5 @@ V3.5.1: XCTest selected file cleanup, framework/database exclusion during scan a
 V3.6: XCTest byte offset/tail difference, identical files, structured JSON and PLIST, signature warning, UTF BOM and hash input, symlink refusal. Manual: large file compare/cancel, HEX page count, invalid JSON/XML, search/picker, no data modifications, memory profiling and iPhone 8 Plus UI. Pending CI and device validation.
 
 V3.7: tests for category totals, package/backup protection, duplicate selection, large-file trash and restore, changed-file refusal. Manual: 20,000-entry scan, cancellation, confirm selected files, old package review, verify no deletion outside Workspace. Pending.
+
+V3.8: run full existing automated regression suite. Manual UI checks (pending): iPhone 8 Plus/iOS 16 and a larger device, light/dark/system, large text, compact mode, file list/grid, quick tools, packages, storage, HEX, settings migration and legibility. No screenshot/device testing claimed.
