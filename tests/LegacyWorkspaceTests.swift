@@ -170,4 +170,25 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertNotEqual(first,next)
         XCTAssertEqual(try Data(contentsOf:first),Data("old".utf8))
     }
+
+    func testWorkspaceScanAndCategories() throws {
+        let nested = folder.appendingPathComponent("Nested",isDirectory:true)
+        try fm.createDirectory(at:nested,withIntermediateDirectories:true)
+        try Data("text".utf8).write(to:nested.appendingPathComponent("report.txt"))
+        try Data([1,2]).write(to:folder.appendingPathComponent("photo.jpg"))
+        try fm.createSymbolicLink(at:folder.appendingPathComponent("link"),withDestinationURL:nested)
+        let result = WorkspaceScan.read(root:folder)
+        XCTAssertEqual(result.counts[.documents],1)
+        XCTAssertEqual(result.counts[.images],1)
+        XCTAssertEqual(result.search("report",category:.all).count,1)
+        XCTAssertEqual(result.search("",category:.images).count,1)
+        XCTAssertFalse(result.entries.contains{$0.name == "link"})
+        XCTAssertEqual(result.bytes,6)
+    }
+    func testWorkspaceScanLimit() throws {
+        for i in 0..<3 { try Data([UInt8(i)]).write(to:folder.appendingPathComponent("\(i).bin")) }
+        let scan = WorkspaceScan.read(root:folder,limit:2)
+        XCTAssertTrue(scan.limited)
+        XCTAssertEqual(scan.entries.count,2)
+    }
 }
