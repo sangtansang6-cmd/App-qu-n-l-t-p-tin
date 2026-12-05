@@ -210,6 +210,7 @@ struct DataPackageView: View {
     var body:some View {
         NavigationStack {
             List {
+                Section { NavigationLink { PackageLibraryView(store:store) } label: { Label("Thư viện .sangfile",systemImage:"books.vertical") } }
                 Section("Tạo gói từ thư mục hiện tại") {
                     Text("Chọn các mục muốn sao lưu. Gói .sangfile chứa Data và manifest SHA-256. Có thể tạo ZIP để tương thích.").font(.caption)
                     ForEach(store.entries) { item in
@@ -274,6 +275,7 @@ struct DataPackageView: View {
 struct PackagePreviewView: View {
     let item:Entry
     let root:URL
+    var onVerified: ((PackageManifest)->Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var manifest:PackageManifest?
     @State private var busy = false
@@ -295,6 +297,7 @@ struct PackagePreviewView: View {
                     }
                     if let m = manifest {
                         LabeledContent("Phiên bản cấu trúc",value:encrypted ? "2 (manifest 1)" : String(m.version))
+                        LabeledContent("Ngày tạo gói",value:m.created.formatted(date:.abbreviated,time:.shortened))
                         LabeledContent("Số tập tin",value:String(m.files.count))
                         LabeledContent("Dung lượng dữ liệu",value:sizeText(m.files.reduce(0){$0+$1.bytes}))
                         LabeledContent("Kiểm tra",value:"SHA-256 khớp")
@@ -334,7 +337,7 @@ struct PackagePreviewView: View {
             DispatchQueue.main.async {
                 busy = false
                 switch result {
-                case .success(let value): manifest = value; if restore {issue = "Đã khôi phục vào thư mục mới trong Workspace."}
+                case .success(let value): manifest = value; onVerified?(value); if restore {issue = "Đã khôi phục vào thư mục mới trong Workspace."}
                 case .failure(let error): manifest = nil; issue = error.localizedDescription
                 }
             }
