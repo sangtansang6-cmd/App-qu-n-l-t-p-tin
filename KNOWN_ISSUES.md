@@ -11,3 +11,5 @@
 Trạng thái kiểm thử iOS và artifact theo từng commit được ghi trong PROJECT_STATE.md.
 
 Khi lưu HEX, cần đủ chỗ cho cả bản sao gốc và tệp tạm, tương đương khoảng hai lần kích thước tệp. Lịch sử của một phiên chứa tối đa 65.536 thao tác đã áp dụng. Mẫu tìm kiếm dài tối đa 65.536 byte.
+
+V3.3 candidate: physical-device file protection and peak memory unverified; temporary plaintext may survive abnormal termination; no secure erasure guarantees. Current 32 MiB encrypted ZIP limit. V3.4–V4.0 not yet implemented.
