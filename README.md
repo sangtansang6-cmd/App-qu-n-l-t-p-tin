@@ -15,3 +15,9 @@ Mở Actions, chọn Build iOS IPA và Run workflow. Tải artifact sau khi buil
 - Nhấn giữ PLIST hoặc mobileconfig trong Workspace và chọn chỉnh sửa dạng cây; hỗ trợ đọc XML/binary, chỉnh String/Integer/Real/Boolean, thêm Dictionary/Array, đổi tên khóa và xóa mục. Date/Data chỉ xem.
 - Giữ định dạng binary hoặc XML; PLIST OpenStep nếu đọc được sẽ lưu XML. Giới hạn 2 MB/10.000 nút/64 cấp.
 - Sao lưu .bak trước khi lưu, kiểm tra thay đổi ngoài trình chỉnh sửa dạng cây, xác thực XML/JSON/PLIST trước khi lưu văn bản. Không truy cập sandbox ứng dụng khác.
+
+## V1.3 — HEX Editor & File Analyzer
+
+Nhấn giữ một tập tin trong tab **Tập tin** rồi chọn **Chỉnh sửa HEX và phân tích**. Đọc vị trí byte, đối chiếu HEX với ASCII, tìm chuỗi UTF-8 hoặc tìm byte theo HEX. Chọn byte để sửa, hoàn tác hoặc làm lại trước khi lưu. Khi lưu, ứng dụng tạo bản sao của dữ liệu gốc. Chọn **Đọc thông tin và tính mã băm** để xem định dạng nhận biết được và mã SHA-256/SHA-512 của nội dung đã lưu trên đĩa.
+
+[Hướng dẫn build và cập nhật](BUILD_GUIDE.md) · [Trạng thái kiểm chứng](PROJECT_STATE.md) · [Giới hạn đã biết](KNOWN_ISSUES.md)

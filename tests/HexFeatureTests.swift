@@ -27,6 +27,22 @@ private struct Fixture {
         try bytes.write(to: file)
     }
 
+    func directoryLinkCases() throws -> [(file: URL, workspace: URL)] {
+        let fm = FileManager.default
+        let outside = root.appendingPathComponent("outside-folder", isDirectory: true)
+        try fm.createDirectory(at: outside, withIntermediateDirectories: false)
+        let externalFile = outside.appendingPathComponent("fixture.bin")
+        try Data([1, 2, 3]).write(to: externalFile)
+        let linkedRoot = root.appendingPathComponent("linked-root", isDirectory: true)
+        let linkedParent = workspace.appendingPathComponent("linked-folder", isDirectory: true)
+        try fm.createSymbolicLink(at: linkedRoot, withDestinationURL: outside)
+        try fm.createSymbolicLink(at: linkedParent, withDestinationURL: outside)
+        return [
+            (linkedRoot.appendingPathComponent("fixture.bin"), linkedRoot),
+            (linkedParent.appendingPathComponent("fixture.bin"), workspace)
+        ]
+    }
+
     func session() throws -> HexSession {
         try HexSession(fileURL: file, workspaceURL: workspace)
     }
@@ -120,6 +136,9 @@ struct HexFeatureTests {
                 for target in [outside, link, f.workspace] {
                     try await expectFailure { _ = try HexSession(fileURL: target, workspaceURL: f.workspace) }
                 }
+                for path in try f.directoryLinkCases() {
+                    try await expectFailure { _ = try HexSession(fileURL: path.file, workspaceURL: path.workspace) }
+                }
                 try check(try Data(contentsOf: outside) == original, "External file changed")
             })
         ]
@@ -148,6 +167,9 @@ struct HexFeatureTests {
                 let link = f.workspace.appendingPathComponent("link")
                 try FileManager.default.createSymbolicLink(at: link, withDestinationURL: f.file)
                 try await expectFailure { _ = try await FileAnalyzer.analyze(url: link, workspaceURL: f.workspace) }
+                for path in try f.directoryLinkCases() {
+                    try await expectFailure { _ = try await FileAnalyzer.analyze(url: path.file, workspaceURL: path.workspace) }
+                }
             })
         ]
         #endif

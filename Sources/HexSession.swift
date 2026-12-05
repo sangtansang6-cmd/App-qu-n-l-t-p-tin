@@ -114,7 +114,10 @@ public actor HexSession {
         let path = fileURL.pathComponents
         guard !path.contains(".."), !path.contains("."), !path.contains(where: { $0.utf8.contains(0) }),
               path.count > base.count, path.starts(with: base), let name = path.last else { throw HexFailure.path }
-        let root = workspaceURL.resolvingSymlinksInPath()
+        // Resolve system aliases in the parent path while leaving the Workspace entry for O_NOFOLLOW.
+        guard let rootName = base.last, rootName != "/" else { throw HexFailure.path }
+        let root = workspaceURL.deletingLastPathComponent().resolvingSymlinksInPath()
+            .appendingPathComponent(rootName, isDirectory: true)
         let components = Array(path.dropFirst(base.count).dropLast())
         let folder = try openFolder(root: root, components: components)
         let file = try HexDescriptor(openat(folder.fd, name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK))
