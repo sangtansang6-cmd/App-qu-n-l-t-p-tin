@@ -42,3 +42,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V2.3 Connected Folders (development)
 - Thêm nguồn thư mục được cấp quyền, lưu bookmark, duyệt chỉ đọc, sao chép vào Workspace, bỏ nguồn.
+
+## V2.4 Smart Cleaner (development)
+- Quét trùng lặp theo kích thước và SHA-256, bỏ qua tệp ẩn và .bak; chuyển bản được chọn vào thùng rác; dọn cache riêng có xác nhận.

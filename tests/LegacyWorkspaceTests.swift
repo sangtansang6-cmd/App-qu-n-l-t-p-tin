@@ -253,4 +253,27 @@ final class LegacyWorkspaceTests: XCTestCase {
         try fm.createSymbolicLink(at:link,withDestinationURL:folder.deletingLastPathComponent())
         XCTAssertThrowsError(try FolderAccess.child(folder,parts:["link"]))
     }
+
+    func testCleanerFindsExactDuplicatesAndKeepsBackups() throws {
+        try Data("abc".utf8).write(to:folder.appendingPathComponent("a.txt"))
+        try Data("abc".utf8).write(to:folder.appendingPathComponent("b.txt"))
+        try Data("abc".utf8).write(to:folder.appendingPathComponent("a.bak"))
+        try Data("xyz".utf8).write(to:folder.appendingPathComponent("c.txt"))
+        let result = CleanerTools.scan(root:folder)
+        XCTAssertEqual(result.groups.count,1)
+        XCTAssertEqual(result.groups.first?.entries.count,2)
+        XCTAssertEqual(result.potential,3)
+        XCTAssertTrue(CleanerTools.scan(root:folder,budget:1).limited)
+    }
+    func testCleanerRejectsDeletingAllOrChangedCopy() throws {
+        let a = folder.appendingPathComponent("a.txt")
+        let b = folder.appendingPathComponent("b.txt")
+        try Data("abc".utf8).write(to:a)
+        try Data("abc".utf8).write(to:b)
+        let group = try XCTUnwrap(CleanerTools.scan(root:folder).groups.first)
+        XCTAssertThrowsError(try CleanerTools.trashDuplicates(group,selection:Set([a,b]),root:folder))
+        try Data("xyz".utf8).write(to:b)
+        XCTAssertThrowsError(try CleanerTools.trashDuplicates(group,selection:Set([a]),root:folder))
+        XCTAssertEqual(try Data(contentsOf:a),Data("abc".utf8))
+    }
 }
