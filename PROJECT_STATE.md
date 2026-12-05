@@ -77,3 +77,5 @@ V3.7 merged 12605e49eafb43315d9f43d219e869aff4e81e7a after CI 47493291896 passed
 V3.9 merged 76ee734f3a86defff05ab218e327e2a925291de4 after 59/59 checks. V4.0 merged b204f5920349c1693370b210e27a6ea93ac5d17e after 60/60 checks, CI 47494502174, artifact 15922566972. V4.1 candidate feature/v4.1-app-data-explorer adds explicit own-app directory browser and authorized source status; CI pending.
 
 V4.2 candidate feature/v4.2-smart-library based on V4.1 candidate 7cfcab4ac2695a9c70e0b5363ac91fd92880c759. V4.1 CI 47496643420 pending when branch started. V4.2 adds Smart Library and V4.2–V5.0 roadmap. Merge only after V4.1 succeeds and merges, then V4.2 succeeds. No physical-device validation.
+
+V4.1 merged bd81a4e4b0cf9301f5d41357fcff457f218902ae after 62/62 checks, artifact 15922717845. V4.3 candidate feature/v4.3-document-studio based on V4.2 candidate 583d618ac6c1ee4e39a32bee437f3bcc16aeeeac; V4.2 CI 47497148370 pending at branch creation. Merge only after sequential CI success. V4.4 follows validation.

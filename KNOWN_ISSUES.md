@@ -33,3 +33,5 @@ V4.0 candidate: physical-device installation, UI and performance validation are 
 V4.1: internal listing is read-only and capped at 2,000 visited items per directory; external providers may omit hidden files or revoke access. No enumeration of installed apps, no access to other apps' private containers. No physical device validation yet.
 
 V4.2 searches Workspace names/metadata, not file contents, and does not index other apps. Saved presets store criteria locally, not file copies. Results may become stale if files change; rescan after editing. Search is limited to 20,000 visited entries and 500 displayed results. CI/device checks pending.
+
+V4.3 text-only content search: 512 KiB per file, 16 MiB reserved read budget (32 eligible read attempts), up to 5,000 scanned entries, 1,000 candidate visits, 200 matching lines. No PDF/Office content search. Read-only UTF-16/32 preview; existing editor supports UTF-8 only. Reader truncates displayed lines at 4,000 characters. Search results may become stale. No physical-device validation.

@@ -129,6 +129,7 @@ struct DragonSettingsView:View {
             Section("Quản lý dữ liệu") {
                 NavigationLink { PackageLibraryView(store:store) } label:{Label("Thư viện SangFile",systemImage:"books.vertical")}
                 NavigationLink { ReplacementHistoryView(root:store.root) } label:{Label("Lịch sử thay thế",systemImage:"clock.arrow.circlepath")}
+                NavigationLink { DocumentStudioView(store:store) } label:{Label("Document Studio",systemImage:"doc.text.magnifyingglass")}
                 NavigationLink { SmartLibraryView(store:store) } label:{Label("Smart Library",systemImage:"magnifyingglass.circle")}
                 NavigationLink { AppDataExplorerView(store:store) } label:{Label("Dữ liệu ứng dụng",systemImage:"folder.badge.gearshape")}
                 NavigationLink { AppStorageManagerView(store:store) } label:{Label("Ứng dụng & bộ nhớ",systemImage:"internaldrive")}
