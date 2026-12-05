@@ -63,3 +63,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 - Dọn cache riêng có xác nhận, thống kê thư mục được chia sẻ, truy cập nguồn đã cấp quyền. Không liệt kê app cài đặt hay xóa cache app khác.
 
 - V3.2 fix: avoid stale URL metadata during cache cleanup; use bounded SHA-256 fingerprints and fresh file identity in both cleanup screens.
+
+## V3.3 — Package Encryption (development)
+- V2 authenticated .sangfile envelope, AES-256-GCM, password UI and V1 compatibility. New tests for wrong password, tampering, salt randomness and restore. CI pending.
