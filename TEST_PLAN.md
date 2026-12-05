@@ -36,3 +36,5 @@ V2.3: kiểm tra thành phần đường dẫn và symlink; cần kiểm thử p
 V2.4 thêm kiểm thử nhóm trùng, giới hạn băm, bỏ qua backup, từ chối chọn tất cả và tệp đã thay đổi. Cần thử thao tác UI, phục hồi và cache thực tế.
 
 V2.5: thêm test round trip tạo, xác minh, khôi phục và kiểm tra bản gốc.
+
+V2.6: xác minh nguồn icon SHA-256, kích thước PNG và RGB trong CI. Cần kiểm thử thao tác breadcrumb, thanh nhanh, theme, compact và icon trên iPhone thật.
