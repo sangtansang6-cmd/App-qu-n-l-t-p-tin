@@ -17,3 +17,5 @@ V3.5 candidate: use authorized document URLs, restrict replacement formats and r
 V3.5.1: use own app cachesDirectory, preserve protected databases and framework cache paths, recheck selected-file fingerprints before deletion, clear shared URLCache only via public API. The temporary directory is not deleted wholesale. External tree access remains explicitly user-selected and read-only; no sandbox escape or arbitrary installed-app container enumeration.
 
 V3.6: read-only file comparison uses existing no-follow HexSession file descriptors and validates both file versions after comparison. No execution or modification by comparison. Digest match refers to analyzed bytes, not publisher authenticity. No private third-party app container access or sandbox bypass.
+
+V3.7: automatic recommendations exclude hidden state, backup/recovery paths, .bak and .sangfile packages. Large-file cleanup requires explicit selection and confirmation, rechecks file metadata, and moves to recovery trash rather than permanent deletion. No external app private-data access.
