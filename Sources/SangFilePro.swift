@@ -150,6 +150,7 @@ struct FilesView: View {
     @State private var importing = false
     @State private var importFolders = false
     @State private var information: Entry? = nil
+    @State private var externalReplacement: Entry? = nil
     @AppStorage("SangFile.ShowHidden.v2") private var showHidden = true
     @State private var naming = false
     @State private var newFolder = true
@@ -186,6 +187,7 @@ struct FilesView: View {
             .sheet(isPresented:$showCleaner) { NavigationStack { SmartCleanerView(store:store).toolbar { ToolbarItem(placement:.confirmationAction) { Button("Đóng") { showCleaner = false } } } } }
             .sheet(isPresented:$showSources) { ConnectedFoldersView(store:store) }
             .sheet(isPresented:$showDownloads) { NavigationStack { DownloadCenter(manager:downloads).toolbar { ToolbarItem(placement:.cancellationAction) { Button("Đóng") { showDownloads = false } } } } }
+            .sheet(item:$externalReplacement,onDismiss:{store.refresh()}) { SharedFileReplaceView(item:$0,root:store.root) }
             .sheet(item:$information,onDismiss:{store.refresh()}) { FileDetailsView(item:$0,root:store.root) }
             .sheet(item:$preview) { QuickPreview(url:$0.url) }
             .sheet(item:$sharing) { ShareView(url:$0.url) }
@@ -223,6 +225,7 @@ struct FilesView: View {
     }
     @ViewBuilder private func itemMenu(_ item: Entry) -> some View {
         Button { information = item } label: { Label("Thông tin & thao tác",systemImage:"info.circle") }
+        if !item.folder && SharedReplacement.supports(item.url) { Button { externalReplacement = item } label: { Label("Thay thế tệp được chia sẻ",systemImage:"doc.badge.arrow.up") } }
 if !item.folder { Button { preview = item } label: {Label("Xem trước",systemImage:"eye")}; if canEdit(item) {Button { editing = item } label:{Label("Chỉnh sửa văn bản",systemImage:"square.and.pencil")}}; Button {sharing = item} label:{Label("Chia sẻ",systemImage:"square.and.arrow.up")} }
                             if !item.folder && ["plist","mobileconfig"].contains(item.url.pathExtension.lowercased()) && item.bytes <= 2_000_000 { Button { plistEditing = item } label: { Label("Chỉnh sửa PLIST dạng cây",systemImage:"list.bullet.indent") } }
                             if !item.folder {

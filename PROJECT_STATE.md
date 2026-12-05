@@ -45,3 +45,5 @@ V2.5 development: selective ZIP packages with per-file SHA-256 manifest, verific
 
 V2.4 CI 47482144337 đạt 11 HEX + 20 XCTest, merge b74814a06a5d201c6d6eee77d9bd492d914dd737.
 V2.6 development: breadcrumb, quick tools, compact mode, accent, dragon icon from verified compressed 180px source, upscaled to 1024 for asset. Full-res original pending manual upload. CI pending; UI not device-tested.
+
+V3.0 development: replace user-selected shared documents through Files with write scope, same allowed extension, 16 MB cap, source/target SHA-256 preview, verified local backup, coordinated atomic write. Not arbitrary app data; no binaries/executable packages. CI pending; actual provider write not tested.

@@ -52,3 +52,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 ## V2.6 Dragon Edition (development)
 - Logo rồng (bản nén) và quy trình kiểm tra icon RGB 1024.
 - Breadcrumb, thanh công cụ nhanh, chế độ thu gọn, màu nhấn.
+
+## V3.0 Ultimate (development)
+- Thay thế tài liệu chia sẻ do người dùng chọn, xác minh hash và sao lưu bản gốc, kiểm tra JSON/XML/PLIST, giới hạn 16 MB.

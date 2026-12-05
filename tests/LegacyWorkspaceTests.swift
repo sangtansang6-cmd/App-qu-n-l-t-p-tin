@@ -288,4 +288,26 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf:folder.appendingPathComponent("Data/sample.txt")),data)
         XCTAssertEqual(try Data(contentsOf:item),data)
     }
+
+    func testSharedReplacementBackupAndConflict() throws {
+        let source = folder.appendingPathComponent("source.json")
+        let target = folder.appendingPathComponent("target.json")
+        let new = Data("{\"a\":2}".utf8), old = Data("{\"a\":1}".utf8)
+        try new.write(to:source); try old.write(to:target)
+        let snapshot = try SharedReplacement.preview(source,target:target,root:folder)
+        let backup = try SharedReplacement.replace(source,target:target,root:folder,expected:snapshot,requireScope:false)
+        XCTAssertEqual(try Data(contentsOf:target),new)
+        XCTAssertEqual(try Data(contentsOf:backup),old)
+        XCTAssertThrowsError(try SharedReplacement.replace(source,target:target,root:folder,expected:snapshot,requireScope:false))
+    }
+    func testSharedReplacementFormatRules() throws {
+        let source = folder.appendingPathComponent("source.json")
+        let target = folder.appendingPathComponent("target.txt")
+        try Data("{".utf8).write(to:source); try Data("old".utf8).write(to:target)
+        XCTAssertFalse(SharedReplacement.matching(source,target))
+        XCTAssertFalse(SharedReplacement.supports(folder.appendingPathComponent("app.ipa")))
+        XCTAssertFalse(SharedReplacement.supports(folder.appendingPathComponent("library.dylib")))
+        XCTAssertThrowsError(try SharedReplacement.validate(Data("{".utf8),ext:"json"))
+        XCTAssertThrowsError(try SharedReplacement.preview(source,target:target,root:folder))
+    }
 }

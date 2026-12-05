@@ -15,7 +15,7 @@
 | 2.4 | Dọn dẹp | Quét dữ liệu tạm của SangFile, xem trước và xác nhận dọn. |
 | 2.5 | Gói dữ liệu | Sao lưu chọn lọc, đóng gói và kiểm tra toàn vẹn. |
 | 2.6 | Giao diện | Hoàn thiện File Workbench, logo rồng, thao tác nhanh. |
-| 3.0 | Hoàn thiện và phát hành | Hồi quy toàn hệ thống, đánh giá hiệu năng, tài liệu và IPA iOS 16 qua Actions. |
+| 3.0 | Ultimate Edition | Thay thế tài liệu chia sẻ có quyền ghi, sao lưu và xác minh; hồi quy, tài liệu và IPA iOS 16 qua Actions. |
 
 V1.2 là mốc cơ sở để phát triển V1.3. Các mục từ V1.4 là kế hoạch cho phiên bản sau.
 
