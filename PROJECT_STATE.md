@@ -47,3 +47,6 @@ V2.4 CI 47482144337 đạt 11 HEX + 20 XCTest, merge b74814a06a5d201c6d6eee77d9b
 V2.6 development: breadcrumb, quick tools, compact mode, accent, dragon icon from verified compressed 180px source, upscaled to 1024 for asset. Full-res original pending manual upload. CI pending; UI not device-tested.
 
 V3.0 development: replace user-selected shared documents through Files with write scope, same allowed extension, 16 MB cap, source/target SHA-256 preview, verified local backup, coordinated atomic write. Not arbitrary app data; no binaries/executable packages. CI pending; actual provider write not tested.
+
+V3.0 CI 47483203637 passed 11 HEX + 23 XCTest; artifact 15916644735; merged 8bf434d880474221d19ee1800b35ec72fd0c30f1.
+V3.1 development: custom .sangfile data package (ZIP manifest v1), exported UTType and document handler, verified preview, share, restore to new Workspace folder. No automatic patching or external writes from package. Individual authorized replacement remains V3.0. Password encryption deferred; not implemented. CI pending, real-device Files opening untested.

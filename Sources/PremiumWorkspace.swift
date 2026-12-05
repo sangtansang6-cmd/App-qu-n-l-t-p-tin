@@ -10,7 +10,7 @@ enum FileCategory: String, CaseIterable, Identifiable {
         case "png","jpg","jpeg","heic","gif","webp","tiff","bmp": return .images
         case "mp4","mov","m4v","avi","mkv","webm": return .videos
         case "mp3","m4a","wav","aac","flac","ogg","aiff": return .audio
-        case "zip","ipa","rar","7z","tar","gz": return .archives
+        case "zip","ipa","sangfile","rar","7z","tar","gz": return .archives
         case "pdf","txt","json","plist","xml","doc","docx","xls","xlsx","ppt","pptx","md","csv","html","css","js","swift","mobileconfig","rtf","log","yaml","yml": return .documents
         default: return .other
         }
