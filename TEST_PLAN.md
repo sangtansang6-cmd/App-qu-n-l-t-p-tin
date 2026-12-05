@@ -22,3 +22,5 @@ GitHub Actions còn chạy bốn XCTest trong tests/LegacyWorkspaceTests.swift t
 V1.4 thêm hai XCTest: khôi phục thùng rác khi trùng tên; tạo, kiểm tra và khôi phục bản sao ZIP, từ chối bản sao hỏng.
 
 V1.4 thêm kiểm thử lịch sử phiên bản, từ chối .bak thay đổi, nhập ZIP hợp lệ và từ chối ZIP hỏng.
+
+V1.5: XCTest kiểm tra URL HTTPS, giới hạn dung lượng, tên an toàn, trùng tên. Cần kiểm thử thực tế với máy chủ hỗ trợ Range, không hỗ trợ Range, lỗi HTTP, chuyển hướng HTTP, mất mạng, đóng app và tệp lớn trên thiết bị.

@@ -148,4 +148,26 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try service.importBackup(corrupt))
         XCTAssertEqual(try service.records(true).count,1)
     }
+
+    func testDownloadPolicyHTTPSAndLimits() throws {
+        XCTAssertNotNil(DownloadPolicy.url("https://example.com/file.zip"))
+        XCTAssertNil(DownloadPolicy.url("http://example.com/file.zip"))
+        XCTAssertNil(DownloadPolicy.url("file:///tmp/test"))
+        XCTAssertNil(DownloadPolicy.url("https://user:secret@example.com/a"))
+        XCTAssertNoThrow(try DownloadPolicy.check(expected:100,received:50,capacity:DownloadPolicy.reserve+100))
+        XCTAssertThrowsError(try DownloadPolicy.check(expected:DownloadPolicy.maxBytes+1,received:0,capacity:Int64.max))
+        XCTAssertThrowsError(try DownloadPolicy.check(expected:-1,received:100,capacity:DownloadPolicy.reserve+99))
+    }
+    func testDownloadSafeNamesAndNoOverwrite() throws {
+        let dest = try DownloadPolicy.folder(root:folder)
+        XCTAssertEqual(try DownloadPolicy.folder(root:folder),dest)
+        let name = DownloadPolicy.filename("../outside.txt")
+        XCTAssertFalse(name.contains("/"))
+        XCTAssertFalse(name.hasPrefix("."))
+        let first = dest.appendingPathComponent("file.txt")
+        try Data("old".utf8).write(to:first)
+        let next = DownloadPolicy.unique(in:dest,name:"file.txt")
+        XCTAssertNotEqual(first,next)
+        XCTAssertEqual(try Data(contentsOf:first),Data("old".utf8))
+    }
 }

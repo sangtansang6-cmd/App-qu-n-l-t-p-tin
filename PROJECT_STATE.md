@@ -21,3 +21,8 @@ Commit tính năng 23e6b44dc77fd932276fb991969c6f4672e264de đã vượt qua ki�
 Bổ sung thùng rác và sao lưu ZIP kiểm tra SHA-256, khôi phục không ghi đè. Chưa xác nhận build; lịch sử phiên bản chi tiết và nhập bản sao lưu bên ngoài còn cần triển khai. Không hợp nhất trước khi V1.3 và V1.4 đạt kiểm thử.
 
 V1.4: đã thêm ghi lịch sử .bak từ trình văn bản, PLIST, HEX và nhập ZIP ngoài qua file picker, xác minh bằng giải nén an toàn trước khi đăng ký. SHA-256 của ZIP nhập được tính lúc nhập, không chứng minh nguồn gốc. Lịch sử phụ thuộc bản .bak còn tồn tại tại đường dẫn gốc. Chờ CI của commit mới.
+
+V1.4 đã vượt qua 11 ca HEX và 8 XCTest, build 47470168506, artifact 15910923256, merge 9e7cd389f00a2b269d2d19785fedfe98e5b11b92.
+
+## V1.5 — development
+Thêm trình tải HTTPS, hàng đợi tuần tự, đo byte/giây, pause bằng resume data, lịch sử thành công, kiểm tra dung lượng và tên file. Hàng đợi chỉ tồn tại trong phiên; chưa kiểm thử mạng thật hoặc chạy nền. Chờ CI.

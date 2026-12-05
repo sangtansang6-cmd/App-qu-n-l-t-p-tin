@@ -24,3 +24,7 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 - Hai ca XCTest mới. Lịch sử phiên bản và nhập bản sao ngoài vẫn chưa hoàn tất.
 
 - Bổ sung lịch sử bản .bak với SHA-256, khôi phục thành bản sao; nhập ZIP ngoài và kiểm tra CRC/giới hạn trước khi đăng ký. Thêm hai XCTest.
+
+## V1.5 (development)
+- Trình tải HTTPS lưu Workspace/Downloads, hàng đợi 20 tác vụ, giới hạn 512 MB, kiểm tra dung lượng và chuyển hướng HTTPS, không ghi đè.
+- Tạm dừng/tiếp tục nếu URLSession hỗ trợ; tải lại nếu không có resume data. Lịch sử thành công lưu cục bộ.
