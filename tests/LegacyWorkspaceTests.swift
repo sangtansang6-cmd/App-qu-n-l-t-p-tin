@@ -276,4 +276,16 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try CleanerTools.trashDuplicates(group,selection:Set([a]),root:folder))
         XCTAssertEqual(try Data(contentsOf:a),Data("abc".utf8))
     }
+
+    func testDataPackageRoundTrip() throws {
+        let item = folder.appendingPathComponent("sample.txt")
+        let data = Data("sample".utf8)
+        try data.write(to:item)
+        let entry = Entry(url:item,folder:false,bytes:Int64(data.count),date:nil)
+        let archive = try DataPackages.create([entry],root:folder,destination:folder)
+        XCTAssertEqual(try DataPackages.verify(archive,root:folder,restore:false),1)
+        XCTAssertEqual(try DataPackages.verify(archive,root:folder,restore:true),1)
+        XCTAssertEqual(try Data(contentsOf:folder.appendingPathComponent("Data/sample.txt")),data)
+        XCTAssertEqual(try Data(contentsOf:item),data)
+    }
 }

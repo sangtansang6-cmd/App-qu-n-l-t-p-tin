@@ -45,3 +45,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V2.4 Smart Cleaner (development)
 - Quét trùng lặp theo kích thước và SHA-256, bỏ qua tệp ẩn và .bak; chuyển bản được chọn vào thùng rác; dọn cache riêng có xác nhận.
+
+## V2.5 Data Packages (development)
+- Tạo gói ZIP từ mục đã chọn, manifest SHA-256, xác minh và khôi phục vào thư mục mới.

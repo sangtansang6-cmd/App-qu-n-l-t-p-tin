@@ -40,3 +40,5 @@ V2.2: CI 47481423077 đạt 11 HEX + 17 XCTest; artifact 15916078808; merge 2a71
 V2.3: nguồn thư mục qua Files picker, bookmark cục bộ, đọc và sao chép vào Workspace, bỏ nguồn không xóa dữ liệu. Chờ CI; chưa kiểm thử quyền iCloud thật. Logo: ảnh 1024x1024 đã chuẩn bị ngoài repo, cần upload thủ công đúng AppIcon.png; build hiện giữ icon cũ nếu chưa có ảnh.
 
 V2.4: Smart Cleaner quét trùng nội dung theo SHA-256, không chọn sẵn, giữ ít nhất một bản, kiểm tra lại trước khi chuyển vào thùng rác; cache riêng có xác nhận. Chờ CI V2.3/V2.4. Cache mới chưa có dữ liệu sinh ra nên có thể trống; không quét hệ thống.
+
+V2.5 development: selective ZIP packages with per-file SHA-256 manifest, verification and non-overwriting restore. CI pending; no external app container access.
