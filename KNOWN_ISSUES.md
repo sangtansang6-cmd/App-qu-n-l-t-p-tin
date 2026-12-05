@@ -13,3 +13,5 @@ Trạng thái kiểm thử iOS và artifact theo từng commit được ghi tron
 Khi lưu HEX, cần đủ chỗ cho cả bản sao gốc và tệp tạm, tương đương khoảng hai lần kích thước tệp. Lịch sử của một phiên chứa tối đa 65.536 thao tác đã áp dụng. Mẫu tìm kiếm dài tối đa 65.536 byte.
 
 V3.3 candidate: physical-device file protection and peak memory unverified; temporary plaintext may survive abnormal termination; no secure erasure guarantees. Current 32 MiB encrypted ZIP limit. V3.4–V4.0 not yet implemented.
+
+V3.4 candidate: catalog annotations stored locally, keyed by relative path and file metadata; moving/renaming files may lose the association. 500 records / 8 MiB catalog / 10,000 scanned entries. Verification time is session-only and is not proof of current content or publisher authenticity. Physical-device UI untested.
