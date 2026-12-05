@@ -66,3 +66,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.3 — Package Encryption (development)
 - V2 authenticated .sangfile envelope, AES-256-GCM, password UI and V1 compatibility. New tests for wrong password, tampering, salt randomness and restore. CI pending.
+
+## V3.4 — Package Library (candidate)
+- Local searchable library of .sangfile files, category, favorites, notes and thumbnails, Files import and export/share, existing preview/restore and last verification time in current session. CI pending.

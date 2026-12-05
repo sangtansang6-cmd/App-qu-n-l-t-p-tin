@@ -57,3 +57,5 @@ V3.2 CI 47483997290 failed one test (4 assertions): changed cache file was delet
 
 
 V3.2: verified CI run 47484800121 (11 HEX + 28 XCTest passed; ARM64 IPA artifact 15918296063), head e2826aca893ce40db7105e17eed76f257ca1c1a1; PR #13 merged into main at 47865f4cacd8b7502da4d5662bd0e458bab07192. No physical iPhone test. V3.3 candidate branch feature/v3.3-package-encryption: V2 encryption and two added regression tests; CI not yet confirmed. Next: verify build, then V3.4 Package Library. Do not merge until CI passes.
+
+V3.4 candidate: feature/v3.4-package-library based on V3.3 candidate 7f5c2f7f5681e02d4339bdcb5115e97f77ce8df0. Do not merge before V3.3 is green and merged; rebase/integrate any V3.3 fixes. Catalog and two tests added, CI pending. Local annotations are not portable or authenticated; file changes invalidate the annotation match. Next V3.5 only after validation.
