@@ -64,3 +64,9 @@ V3.7: tests for category totals, package/backup protection, duplicate selection,
 V3.8: run full existing automated regression suite. Manual UI checks (pending): iPhone 8 Plus/iOS 16 and a larger device, light/dark/system, large text, compact mode, file list/grid, quick tools, packages, storage, HEX, settings migration and legibility. No screenshot/device testing claimed.
 
 V3.9: bounded file reads (including directory and over-limit refusal), simulated insufficient disk space, recursive archive destination/overwrite refusal, aggregate package size before copying. Full regression plus manual device checks: memory profiling, interruption/relaunch, revoked Files permission, low disk space, large archive, stale text editor. CI and physical-device validation pending.
+
+## V4.0 release gate
+- Run full HEX and Simulator XCTest suites, including encrypted-package creation, restore, digest, byte comparison and package protection end-to-end.
+- Verify unsigned Release IPA archive, Bundle ID, marketing version 4.0/build 25, minimum iOS 16, arm64 and .sangfile UTI; record exact commit, run, artifact and SHA-256.
+- Physical iPhone 8 Plus/iOS 16 acceptance remains pending: install/update with valid signing, old Workspace/favorites, dark/light/large text, Files permissions, downloads, backup restore, low space, interruption and RAM profiling.
+- Do not mark physical device tests passed without evidence.
