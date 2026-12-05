@@ -16,3 +16,6 @@
 Commit tính năng 23e6b44dc77fd932276fb991969c6f4672e264de đã vượt qua kiểm thử HEX và đóng gói IPA trên macOS. Bộ hồi quy tiếp theo chạy trên iPhone Simulator và kiểm tra Workspace cũ, ZIP, PLIST XML và binary. Chưa kiểm tra trực tiếp trên iPhone 8 Plus.
 
 [Build tính năng V1.3](https://github.com/sangtansang6-cmd/App-qu-n-l-t-p-tin/actions/runs/47468801926) · [Các lượt build của main](https://github.com/sangtansang6-cmd/App-qu-n-l-t-p-tin/actions/workflows/build-ios.yml?query=branch%3Amain)
+
+## V1.4 — nhánh phát triển
+Bổ sung thùng rác và sao lưu ZIP kiểm tra SHA-256, khôi phục không ghi đè. Chưa xác nhận build; lịch sử phiên bản chi tiết và nhập bản sao lưu bên ngoài còn cần triển khai. Không hợp nhất trước khi V1.3 và V1.4 đạt kiểm thử.

@@ -84,4 +84,35 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertEqual(values["active"] as? Bool, true)
         XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("settings.plist.bak")), original)
     }
+
+    func testTrashRestoreDoesNotOverwrite() throws {
+        let workspace = folder.appendingPathComponent("Local",isDirectory:true)
+        try fm.createDirectory(at:workspace,withIntermediateDirectories:true)
+        let service = try RecoveryStore(root:workspace,base:folder.appendingPathComponent("Recovery",isDirectory:true))
+        let file = workspace.appendingPathComponent("test.txt")
+        let first = Data("original".utf8)
+        try first.write(to:file)
+        try service.trash(file)
+        XCTAssertFalse(fm.fileExists(atPath:file.path))
+        let record = try XCTUnwrap(service.records(false).first)
+        try Data("new".utf8).write(to:file)
+        let restored = try service.restoreTrash(record)
+        XCTAssertEqual(try Data(contentsOf:restored),first)
+        XCTAssertEqual(try Data(contentsOf:file),Data("new".utf8))
+        XCTAssertTrue(try service.records(false).isEmpty)
+    }
+    func testBackupVerifyRestoreAndCorruption() throws {
+        let workspace = folder.appendingPathComponent("Local",isDirectory:true)
+        try fm.createDirectory(at:workspace,withIntermediateDirectories:true)
+        let service = try RecoveryStore(root:workspace,base:folder.appendingPathComponent("Recovery",isDirectory:true))
+        let data = Data("backup".utf8)
+        try data.write(to:workspace.appendingPathComponent("test.txt"))
+        let record = try service.backup()
+        try service.verify(record)
+        let restored = try service.restoreBackup(record)
+        XCTAssertEqual(try Data(contentsOf:restored.appendingPathComponent("Local/test.txt")),data)
+        try Data("corrupt".utf8).write(to:service.backupURL(record))
+        XCTAssertThrowsError(try service.verify(record))
+        XCTAssertThrowsError(try service.restoreBackup(record))
+    }
 }
