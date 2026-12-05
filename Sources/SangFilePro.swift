@@ -175,7 +175,7 @@ struct FilesView: View {
             .sheet(isPresented:$showDownloads) { NavigationStack { DownloadCenter(manager:downloads).toolbar { ToolbarItem(placement:.cancellationAction) { Button("Đóng") { showDownloads = false } } } } }
             .sheet(item:$preview) { QuickPreview(url:$0.url) }
             .sheet(item:$sharing) { ShareView(url:$0.url) }
-            .sheet(item:$editing) { TextEditorView(item:$0,store:store) }
+            .sheet(item:$editing) { AdvancedTextEditor(item:$0,store:store) }
             .sheet(item: $hexEditing, onDismiss: { store.refresh() }) { item in
                 HexEditorView(url: item.url, workspaceURL: store.root)
             }

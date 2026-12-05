@@ -31,3 +31,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V2.0 development
 - Dashboard, lưới/danh sách, tab thư mục, phân loại, tìm kiếm đệ quy, lịch sử mở gần đây, chọn nhiều và thao tác nhóm, theme sáng/tối.
+
+## V2.1 development
+- Trình soạn thảo nâng cao UTF-8, gutter số dòng, tô màu cú pháp cơ bản, tìm/thay tất cả, undo/redo, kiểm tra JSON/XML/PLIST, định dạng JSON và XML đơn giản, so sánh bản gốc, lưu có sao lưu và phát hiện xung đột.

@@ -26,3 +26,5 @@ V1.4 thêm kiểm thử lịch sử phiên bản, từ chối .bak thay đổi, 
 V1.5: XCTest kiểm tra URL HTTPS, giới hạn dung lượng, tên an toàn, trùng tên. Cần kiểm thử thực tế với máy chủ hỗ trợ Range, không hỗ trợ Range, lỗi HTTP, chuyển hướng HTTP, mất mạng, đóng app và tệp lớn trên thiết bị.
 
 V2.0: thêm 2 XCTest phân loại, tìm đệ quy, loại symlink và giới hạn scan; kiểm thử giao diện và batch thao tác trên thiết bị còn cần thực hiện.
+
+V2.1: thêm 3 XCTest cho JSON, XML bảo toàn nội dung, tìm/thay, undo/redo và so sánh. Cần kiểm thử gutter, cuộn, bàn phím, tô màu, xung đột, tệp lớn trên iOS thật.
