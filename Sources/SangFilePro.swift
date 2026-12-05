@@ -162,6 +162,7 @@ struct FilesView: View {
     @State private var confirmBatchTrash = false
     @State private var showSearch = false
     @State private var showDashboard = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var tabs: [URL] = []
     @State private var activeTab = 0
     @State private var category: FileCategory = .all
@@ -190,8 +191,8 @@ struct FilesView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing:0) {
-                if store.folder == store.root && !compact && !selecting && query.isEmpty {
-                    DragonHero(subtitle:"DRAGON SIGNATURE",value:"Kho dữ liệu",detail:"\(store.entries.count) mục tại thư mục gốc").padding(.horizontal,12).padding(.top,6).padding(.bottom,4)
+                if store.folder == store.root && !compact && !selecting && query.isEmpty && !dynamicTypeSize.isAccessibilitySize {
+                    Button { showDashboard = true } label:{ DragonHero(subtitle:"DRAGON SIGNATURE",value:"Kho dữ liệu",detail:"\(store.entries.count) mục tại thư mục gốc") }.buttonStyle(.plain).accessibilityHint("Mở tổng quan Workspace").padding(.horizontal,12).padding(.top,6).padding(.bottom,4)
                 }
                 breadcrumbBar
                 premiumControls
