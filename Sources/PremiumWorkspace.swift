@@ -26,18 +26,35 @@ struct WorkspaceScan {
         var result = WorkspaceScan()
         let root = root.standardizedFileURL.resolvingSymlinksInPath()
         let keys: [URLResourceKey] = [.isRegularFileKey,.isDirectoryKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]
-        guard let scan = FileManager.default.enumerator(at:root,includingPropertiesForKeys:keys,options:[.skipsHiddenFiles]) else { return result }
+        let fm = FileManager.default
+        // Traverse each directory independently. Skipping a symbolic link must
+        // never skip any sibling or its descendants.
+        func children(_ directory: URL) -> FileManager.DirectoryEnumerator? {
+            fm.enumerator(at:directory,includingPropertiesForKeys:keys,options:[.skipsHiddenFiles,.skipsSubdirectoryDescendants])
+        }
+        guard let first = children(root) else { return result }
+        var stack: [FileManager.DirectoryEnumerator] = [first]
         var visited = 0
-        for case let url as URL in scan {
+        while let scan = stack.last {
             if Task.isCancelled { break }
+            guard let url = scan.nextObject() as? URL else { stack.removeLast(); continue }
             visited += 1
-            if visited > limit { result.limited = true; break }
-            guard let v = try? url.resourceValues(forKeys:Set(keys)), v.isSymbolicLink != true, url.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(root.path + "/") else { scan.skipDescendants(); continue }
-            guard v.isDirectory == true || v.isRegularFile == true else { continue }
-            let e = Entry(url:url,folder:v.isDirectory == true,bytes:Int64(max(0,v.fileSize ?? 0)),date:v.contentModificationDate)
+            if visited > max(0,limit) { result.limited = true; break }
+            guard let attributes = try? fm.attributesOfItem(atPath:url.path),
+                  let type = attributes[.type] as? FileAttributeType,
+                  type == .typeDirectory || type == .typeRegular,
+                  let v = try? url.resourceValues(forKeys:Set(keys)),
+                  v.isSymbolicLink != true,
+                  url.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(root.path + "/") else { continue }
+            let directory = type == .typeDirectory
+            let e = Entry(url:url,folder:directory,bytes:Int64(max(0,v.fileSize ?? 0)),date:v.contentModificationDate)
             result.entries.append(e)
             result.counts[FileCategory.classify(e),default:0] += 1
-            if !e.folder { result.bytes += e.bytes }
+            if directory {
+                if let next = children(url) { stack.append(next) }
+            } else {
+                result.bytes += e.bytes
+            }
         }
         return result
     }
