@@ -34,7 +34,7 @@ enum CleanerTools {
         let path = item.url.standardizedFileURL.path
         let components = path.split(separator:"/")
         // Backups and hidden files may be needed by another feature.
-        return !components.contains(where:{$0.hasPrefix(".")}) && !item.name.lowercased().hasSuffix(".bak")
+        return !components.contains(where:{$0.hasPrefix(".") || $0 == "External Backups"}) && !item.name.lowercased().hasSuffix(".bak")
     }
     static func currentHash(_ entry:Entry,root:URL) throws -> String {
         guard eligible(entry,root:root),

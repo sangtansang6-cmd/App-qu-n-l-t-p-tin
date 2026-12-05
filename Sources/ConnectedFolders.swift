@@ -95,6 +95,7 @@ struct ConnectedFoldersView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("SangFile.ConnectedFolders.v1") private var saved = Data()
     @AppStorage("SangFile.ShowHidden.v2") private var showHidden = true
+    var initialSource: FolderSource? = nil
     @State private var sources:[FolderSource] = []
     @State private var active:FolderSource?
     @State private var parts:[String] = []
@@ -158,7 +159,7 @@ struct ConnectedFoldersView: View {
                     Button("Bỏ nguồn",role:.destructive) { if let item = removeSource { sources.removeAll{$0.id == item.id}; persist() }; removeSource = nil }
                     Button("Hủy",role:.cancel) {removeSource = nil}
                 }
-        }.interactiveDismissDisabled(busy).onAppear { sources = (try? JSONDecoder().decode([FolderSource].self,from:saved)) ?? [] }
+        }.interactiveDismissDisabled(busy).onAppear { sources = (try? JSONDecoder().decode([FolderSource].self,from:saved)) ?? []; if active == nil, let initial = initialSource, sources.contains(where:{$0.id == initial.id}) { active = initial; parts = []; reload() } }
     }
     private func persist() { if let data = try? JSONEncoder().encode(sources) { saved = data } }
     private func reload() {
