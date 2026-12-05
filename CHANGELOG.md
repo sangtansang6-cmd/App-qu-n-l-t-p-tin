@@ -34,3 +34,8 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V2.1 development
 - Trình soạn thảo nâng cao UTF-8, gutter số dòng, tô màu cú pháp cơ bản, tìm/thay tất cả, undo/redo, kiểm tra JSON/XML/PLIST, định dạng JSON và XML đơn giản, so sánh bản gốc, lưu có sao lưu và phát hiện xung đột.
+
+## V2.2 File Workbench (development)
+- Nhập thư mục và tập tin được cấp quyền, chống symlink, không ghi đè, kiểm tra dung lượng theo byte.
+- Tệp ẩn, thông tin chi tiết, SHA-256 và thay thế có bản gốc .bak trong Workspace.
+- Hoãn Media Center nâng cao.

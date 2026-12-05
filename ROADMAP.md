@@ -10,8 +10,10 @@
 | 1.5 | Quản lý tải xuống | HTTPS, tiến độ và tốc độ thực, hàng đợi, hủy, tạm dừng và tiếp tục theo khả năng máy chủ, lịch sử và kiểm tra dung lượng. |
 | 2.0 | Giao diện và thao tác nâng cao | Dashboard, nhiều tab, lưới, danh sách, chọn nhiều, xử lý hàng loạt, tìm toàn Workspace, phân loại, mục gần đây và tùy chỉnh. |
 | 2.1 | Trình soạn thảo nâng cao | Tô cú pháp, số dòng, tìm thay thế, định dạng JSON/XML, hoàn tác, so sánh và phát hiện lỗi. |
-| 2.2 | Trung tâm đa phương tiện | Ảnh, video, âm thanh, PDF, metadata và thumbnail giới hạn bộ nhớ. |
-| 2.3 | Kết nối lưu trữ | Tệp iOS và iCloud Drive, quyền truy cập thư mục do người dùng chọn, nhập và xuất. |
+| 2.2 | File Workbench | Nhập thư mục được cấp quyền, thông tin tệp, hiển thị tệp ẩn, SHA-256, thay thế tệp trong Workspace có bản sao lưu. |
+| 2.3 | Quản lý dữ liệu và lưu trữ | Nguồn thư mục do người dùng cấp quyền, sao lưu chọn lọc, kiểm tra và dọn dữ liệu tạm riêng của SangFile có xác nhận. |
 | 3.0 | Hoàn thiện và phát hành | Hồi quy toàn hệ thống, đánh giá hiệu năng, tài liệu và IPA iOS 16 qua Actions. |
 
 V1.2 là mốc cơ sở để phát triển V1.3. Các mục từ V1.4 là kế hoạch cho phiên bản sau.
+
+Ưu tiên quản lý tệp và dữ liệu người dùng, không truy cập container riêng của app khác, không sử dụng cơ chế vượt sandbox. Hoãn Media Center nâng cao; giữ Quick Look hiện có.

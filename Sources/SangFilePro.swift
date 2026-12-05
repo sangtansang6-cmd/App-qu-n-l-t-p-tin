@@ -142,6 +142,9 @@ struct FilesView: View {
     @State private var draft = ""
     @State private var promptTitle = ""
     @State private var importing = false
+    @State private var importFolders = false
+    @State private var information: Entry? = nil
+    @AppStorage("SangFile.ShowHidden.v2") private var showHidden = true
     @State private var naming = false
     @State private var newFolder = true
     @State private var renameItem: Entry? = nil
@@ -154,7 +157,7 @@ struct FilesView: View {
     @State private var sort = "Tên"
     @State private var archivePreview: Entry? = nil
     @State private var busy = false
-    var visible: [Entry] { let e = store.entries.filter { (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) && category.matches($0) }; switch sort { case "Dung lượng": return e.sorted {$0.bytes > $1.bytes}; case "Ngày": return e.sorted {($0.date ?? .distantPast) > ($1.date ?? .distantPast)}; default: return e } }
+    var visible: [Entry] { let e = store.entries.filter { (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) && category.matches($0) && (showHidden || !$0.name.hasPrefix(".")) }; switch sort { case "Dung lượng": return e.sorted {$0.bytes > $1.bytes}; case "Ngày": return e.sorted {($0.date ?? .distantPast) > ($1.date ?? .distantPast)}; default: return e } }
     var body: some View {
         NavigationStack {
             VStack(spacing:0) {
@@ -164,15 +167,16 @@ struct FilesView: View {
                 if selecting { batchBar }
                 Group { if gridMode && !visible.isEmpty { fileGrid } else { fileList } }.disabled(busy)
             }.navigationTitle("SangFile Pro").navigationBarTitleDisplayMode(.inline).searchable(text:$query,prompt:"Tìm trong thư mục").toolbar {
-                ToolbarItem(placement:.navigationBarLeading) { Menu { Button {showDashboard = true} label:{Label("Tổng quan Workspace",systemImage:"square.grid.2x2")}; Button {showSearch = true} label:{Label("Tìm toàn Workspace",systemImage:"magnifyingglass")}; Picker("Sắp xếp",selection:$sort) { ForEach(["Tên","Dung lượng","Ngày"],id:\.self) {Text($0)} }; Button("Về thư mục gốc") {store.go(store.root)}; Button("Làm mới") {store.refresh()} } label:{Image(systemName:"ellipsis.circle")} }
-                ToolbarItem(placement:.navigationBarTrailing) { Menu { Button {showDownloads = true} label:{Label("Tải từ HTTPS",systemImage:"arrow.down.circle")}; Button {importing = true} label:{Label("Nhập từ Tệp",systemImage:"square.and.arrow.down")}; Button {beginName(true)} label:{Label("Thư mục mới",systemImage:"folder.badge.plus")}; Button {beginName(false)} label:{Label("Tập tin mới",systemImage:"doc.badge.plus")}; if !store.batch.isEmpty {Button {store.pasteBatch()} label:{Label("Dán nhóm tập tin",systemImage:"doc.on.clipboard")}}; if store.clipboard != nil {Button {store.paste()} label:{Label("Dán vào đây",systemImage:"doc.on.clipboard")}} } label:{Image(systemName:"plus.circle.fill").font(.title2)} }
-            }.fileImporter(isPresented:$importing,allowedContentTypes:[.item],allowsMultipleSelection:true) { result in switch result { case .success(let urls): store.importFiles(urls); case .failure(let e): store.message = e.localizedDescription } }
+                ToolbarItem(placement:.navigationBarLeading) { Menu { Toggle("Hiện tập tin ẩn",isOn:$showHidden); Button {showDashboard = true} label:{Label("Tổng quan Workspace",systemImage:"square.grid.2x2")}; Button {showSearch = true} label:{Label("Tìm toàn Workspace",systemImage:"magnifyingglass")}; Picker("Sắp xếp",selection:$sort) { ForEach(["Tên","Dung lượng","Ngày"],id:\.self) {Text($0)} }; Button("Về thư mục gốc") {store.go(store.root)}; Button("Làm mới") {store.refresh()} } label:{Image(systemName:"ellipsis.circle")} }
+                ToolbarItem(placement:.navigationBarTrailing) { Menu { Button {showDownloads = true} label:{Label("Tải từ HTTPS",systemImage:"arrow.down.circle")}; Button {importFolders = false; importing = true} label:{Label("Nhập tập tin",systemImage:"square.and.arrow.down")}; Button {importFolders = true; importing = true} label:{Label("Nhập thư mục dữ liệu",systemImage:"folder.badge.plus")}; Button {beginName(true)} label:{Label("Thư mục mới",systemImage:"folder.badge.plus")}; Button {beginName(false)} label:{Label("Tập tin mới",systemImage:"doc.badge.plus")}; if !store.batch.isEmpty {Button {store.pasteBatch()} label:{Label("Dán nhóm tập tin",systemImage:"doc.on.clipboard")}}; if store.clipboard != nil {Button {store.paste()} label:{Label("Dán vào đây",systemImage:"doc.on.clipboard")}} } label:{Image(systemName:"plus.circle.fill").font(.title2)} }
+            }.fileImporter(isPresented:$importing,allowedContentTypes:importFolders ? [.folder] : [.item],allowsMultipleSelection:true) { result in switch result { case .success(let urls): importWorkbench(urls); case .failure(let e): store.message = e.localizedDescription } }
             .alert(promptTitle,isPresented:$naming) { TextField("Tên",text:$draft); Button("Hủy",role:.cancel) {renameItem = nil}; Button("Lưu") { if let i = renameItem {store.rename(i,draft)} else {store.create(draft,isFolder:newFolder)}; renameItem = nil } }
             .confirmationDialog("Xóa \(deleting?.name ?? "tập tin")?",isPresented:Binding(get:{deleting != nil},set:{if !$0 {deleting = nil}}),titleVisibility:.visible) {Button("Chuyển vào thùng rác",role:.destructive) {if let i = deleting {store.remove(i)}; deleting = nil}; Button("Hủy",role:.cancel) {deleting = nil} }
             .alert("Chuyển các mục đã chọn vào thùng rác?",isPresented:$confirmBatchTrash) { Button("Chuyển vào thùng rác",role:.destructive) { store.trashBatch(selectedEntries); selection = []; selecting = false }; Button("Hủy",role:.cancel) {} }
-            .sheet(isPresented:$showSearch) { WorkspaceSearchView(root:store.root,onOpen:{item in showSearch = false; DispatchQueue.main.asyncAfter(deadline:.now()+0.35) { openItem(item) }}) }
+            .sheet(isPresented:$showSearch) { WorkspaceSearchView(root:store.root,showHidden:showHidden,onOpen:{item in showSearch = false; DispatchQueue.main.asyncAfter(deadline:.now()+0.35) { openItem(item) }}) }
             .sheet(isPresented:$showDashboard) { WorkspaceDashboard(store:store,onOpen:{item in showDashboard = false; DispatchQueue.main.asyncAfter(deadline:.now()+0.35) { openItem(item) }}) }
             .sheet(isPresented:$showDownloads) { NavigationStack { DownloadCenter(manager:downloads).toolbar { ToolbarItem(placement:.cancellationAction) { Button("Đóng") { showDownloads = false } } } } }
+            .sheet(item:$information,onDismiss:{store.refresh()}) { FileDetailsView(item:$0,root:store.root) }
             .sheet(item:$preview) { QuickPreview(url:$0.url) }
             .sheet(item:$sharing) { ShareView(url:$0.url) }
             .sheet(item:$editing) { AdvancedTextEditor(item:$0,store:store) }
@@ -187,7 +191,7 @@ struct FilesView: View {
     }
     private var fileList: some View {
         List {
-                    if visible.isEmpty { VStack(spacing:10) { Image(systemName:"folder").font(.system(size:42)).foregroundColor(.secondary); Text(query.isEmpty ? "Thư mục trống" : "Không tìm thấy tệp").font(.headline); if query.isEmpty { Text("Nhập ZIP, IPA, PDF hoặc tài liệu từ ứng dụng Tệp.").font(.subheadline).foregroundColor(.secondary).multilineTextAlignment(.center); Button { importing = true } label: { Label("Nhập tập tin",systemImage:"square.and.arrow.down") }.buttonStyle(.borderedProminent).tint(.blue); Button("Tạo thư mục mới") { beginName(true) }.buttonStyle(.borderless) } }.frame(maxWidth:.infinity).padding(.vertical,36).listRowSeparator(.hidden) }
+                    if visible.isEmpty { VStack(spacing:10) { Image(systemName:"folder").font(.system(size:42)).foregroundColor(.secondary); Text(query.isEmpty ? "Thư mục trống" : "Không tìm thấy tệp").font(.headline); if query.isEmpty { Text("Nhập ZIP, IPA, PDF hoặc tài liệu từ ứng dụng Tệp.").font(.subheadline).foregroundColor(.secondary).multilineTextAlignment(.center); Button { importFolders = false; importing = true } label: { Label("Nhập tập tin",systemImage:"square.and.arrow.down") }.buttonStyle(.borderedProminent).tint(.blue); Button("Tạo thư mục mới") { beginName(true) }.buttonStyle(.borderless) } }.frame(maxWidth:.infinity).padding(.vertical,36).listRowSeparator(.hidden) }
                     ForEach(visible) { item in
                         Button { openItem(item) } label: { HStack { if selecting { Image(systemName:selection.contains(item.url) ? "checkmark.circle.fill" : "circle").foregroundColor(.blue) }; FileRow(item:item) } }.buttonStyle(.plain)
                             .contextMenu { if !selecting { itemMenu(item) } }
@@ -208,6 +212,7 @@ struct FilesView: View {
         else { store.remember(item.url); if isArchive(item) { archivePreview = item } else { preview = item } }
     }
     @ViewBuilder private func itemMenu(_ item: Entry) -> some View {
+        Button { information = item } label: { Label("Thông tin & thao tác",systemImage:"info.circle") }
 if !item.folder { Button { preview = item } label: {Label("Xem trước",systemImage:"eye")}; if canEdit(item) {Button { editing = item } label:{Label("Chỉnh sửa văn bản",systemImage:"square.and.pencil")}}; Button {sharing = item} label:{Label("Chia sẻ",systemImage:"square.and.arrow.up")} }
                             if !item.folder && ["plist","mobileconfig"].contains(item.url.pathExtension.lowercased()) && item.bytes <= 2_000_000 { Button { plistEditing = item } label: { Label("Chỉnh sửa PLIST dạng cây",systemImage:"list.bullet.indent") } }
                             if !item.folder {
@@ -281,6 +286,23 @@ if !item.folder { Button { preview = item } label: {Label("Xem trước",systemI
                 Button(role:.destructive) { confirmBatchTrash = true } label: { Label("Xóa",systemImage:"trash") }
             }.buttonStyle(.bordered).disabled(selectedEntries.isEmpty)
         }.padding(.horizontal,12).padding(.bottom,8)
+    }
+    private func importWorkbench(_ urls: [URL]) {
+        guard !busy, store.valid(store.folder) else { return }
+        busy = true
+        let destination = store.folder, root = store.root
+        DispatchQueue.global(qos:.userInitiated).async {
+            var success = 0
+            var errors: [String] = []
+            for url in urls {
+                do { _ = try WorkbenchFiles.importItem(url, into:destination,root:root); success += 1 }
+                catch { errors.append(error.localizedDescription) }
+            }
+            DispatchQueue.main.async {
+                busy = false; store.refresh()
+                store.message = "Đã nhập \(success)/\(urls.count) mục." + (errors.isEmpty ? "" : "\n" + errors.prefix(3).joined(separator:"\n"))
+            }
+        }
     }
     private func queueBatch(move: Bool) {
         store.batch = selectedEntries; store.batchMoving = move; selection = []; selecting = false

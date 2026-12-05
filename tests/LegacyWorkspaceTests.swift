@@ -213,4 +213,31 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertEqual(history.redo(input),"Hi Hi")
         XCTAssertEqual(EditorTools.diff("a\nb","a\nc").count,2)
     }
+
+    func testWorkbenchFolderImportAndHiddenSearch() throws {
+        let source = folder.appendingPathComponent("Source",isDirectory:true)
+        let workspace = folder.appendingPathComponent("Target",isDirectory:true)
+        try fm.createDirectory(at:source,withIntermediateDirectories:true)
+        try fm.createDirectory(at:workspace,withIntermediateDirectories:true)
+        try Data("hidden".utf8).write(to:source.appendingPathComponent(".note"))
+        try Data("hello".utf8).write(to:source.appendingPathComponent("file.txt"))
+        let imported = try WorkbenchFiles.importItem(source,into:workspace,root:workspace)
+        XCTAssertEqual(try Data(contentsOf:imported.appendingPathComponent("file.txt")),Data("hello".utf8))
+        XCTAssertTrue(WorkspaceScan.read(root:workspace,showHidden:true).entries.contains{$0.name == ".note"})
+        XCTAssertFalse(WorkspaceScan.read(root:workspace,showHidden:false).entries.contains{$0.name == ".note"})
+        let link = source.appendingPathComponent("link")
+        try fm.createSymbolicLink(at:link,withDestinationURL:workspace)
+        XCTAssertThrowsError(try WorkbenchFiles.importItem(source,into:workspace,root:workspace))
+    }
+    func testWorkbenchReplacePreservesOriginal() throws {
+        let target = folder.appendingPathComponent("target.txt")
+        let source = folder.appendingPathComponent("source.txt")
+        try Data("old".utf8).write(to:target)
+        try Data("new".utf8).write(to:source)
+        let hash = try WorkbenchFiles.digest(target)
+        let backup = try WorkbenchFiles.replace(target,with:source,root:folder,expectedHash:hash)
+        XCTAssertEqual(try Data(contentsOf:backup),Data("old".utf8))
+        XCTAssertEqual(try Data(contentsOf:target),Data("new".utf8))
+        XCTAssertThrowsError(try WorkbenchFiles.replace(target,with:source,root:folder,expectedHash:hash))
+    }
 }
