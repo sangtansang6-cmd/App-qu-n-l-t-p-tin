@@ -143,6 +143,9 @@ struct FileDetailsView: View {
     @State private var busy = false
     @State private var picker = false
     @State private var confirm = false
+    @State private var replacementSource: URL?
+    @State private var replacementPreview: SharedReplacePreview?
+    @State private var confirmApply = false
     @State private var issue: String?
     var body: some View {
         NavigationStack {
@@ -161,8 +164,23 @@ struct FileDetailsView: View {
                         Button("Tính SHA-256") { calculate() }.disabled(busy)
                     }
                     Section("Thay thế an toàn") {
-                        Button("Chọn tập tin thay thế") { confirm = true }.disabled(busy || hash == nil)
-                        Text("Chỉ thay thế tệp đang chọn trong Workspace. Tính SHA-256 trước; giữ bản gốc .bak và kiểm tra xung đột.").font(.caption).foregroundColor(.secondary)
+                        Button("Chọn tập tin thay thế") { confirm = true }.disabled(busy || hash == nil || !SharedReplacement.supports(item.url))
+                        if !SharedReplacement.supports(item.url) { Text("Định dạng này không hỗ trợ thay thế tài liệu an toàn.").font(.caption) }
+                        Text("Chỉ thay thế tài liệu cùng định dạng được hỗ trợ trong Workspace. Xem trước và xác minh SHA-256; giữ bản gốc trong External Backups.").font(.caption).foregroundColor(.secondary)
+                        if let p = replacementPreview {
+                            LabeledContent("Dung lượng cũ",value:sizeText(Int64(p.targetBytes)))
+                            LabeledContent("Dung lượng mới",value:sizeText(Int64(p.sourceBytes)))
+                            Text("SHA-256 cũ: "+p.targetHash).font(.system(.caption2,design:.monospaced)).textSelection(.enabled)
+                            Text("SHA-256 mới: "+p.sourceHash).font(.system(.caption2,design:.monospaced)).textSelection(.enabled)
+                            if let old = p.targetText,let new = p.sourceText {
+                                DisclosureGroup("Xem trước nội dung") {
+                                    Text("Trước").font(.headline); Text(old).font(.system(.caption,design:.monospaced))
+                                    Text("Sau").font(.headline); Text(new).font(.system(.caption,design:.monospaced))
+                                }
+                            }
+                            Button("Xác nhận thay thế",role:.destructive) { confirmApply = true }.disabled(busy || p.sourceHash == p.targetHash)
+                            Button("Hủy bản xem trước") { clearReplacement() }.disabled(busy)
+                        }
                     }
                 }
                 if busy { ProgressView("Đang xử lý…") }
@@ -175,11 +193,15 @@ struct FileDetailsView: View {
             }
             .fileImporter(isPresented:$picker,allowedContentTypes:[.item],allowsMultipleSelection:false) { result in
                 switch result {
-                case .success(let urls): if let url = urls.first { replace(url) }
+                case .success(let urls): if let url = urls.first { inspectReplacement(url) }
                 case .failure(let error): issue = error.localizedDescription
                 }
             }
-        }.interactiveDismissDisabled(busy).onAppear { reload() }
+            .confirmationDialog("Ghi đè tài liệu với bản sao lưu?",isPresented:$confirmApply,titleVisibility:.visible) {
+                Button("Thay thế",role:.destructive) { applyReplacement() }
+                Button("Hủy",role:.cancel) {}
+            }
+        }.interactiveDismissDisabled(busy).onAppear { reload() }.onDisappear { clearReplacement() }
     }
     private var relative:String {
         let prefix = root.standardizedFileURL.resolvingSymlinksInPath().path
@@ -201,17 +223,38 @@ struct FileDetailsView: View {
             }
         }
     }
-    private func replace(_ source:URL) {
+    private func clearReplacement() {
+        replacementSource = nil; replacementPreview = nil
+    }
+    private func inspectReplacement(_ source:URL) {
         guard let expected = hash else { return }
-        let url = item.url, root = root
-        busy = true; issue = nil
+        clearReplacement()
+        let target = item.url,root = root
+        busy = true;issue = nil
         DispatchQueue.global(qos:.userInitiated).async {
-            let result = Result { try WorkbenchFiles.replace(url,with:source,root:root,expectedHash:expected) }
+            let result = Result { try SharedReplacement.preview(source,target:target,root:root,allowExternalSource:true) }
             DispatchQueue.main.async {
-                busy = false; hash = nil; reload()
+                busy = false
                 switch result {
-                case .success(let backup): issue = "Đã thay thế. Bản gốc: "+backup.lastPathComponent
-                case .failure(let error): issue = error.localizedDescription
+                case .success(let p):
+                    if p.targetHash == expected { replacementSource = source;replacementPreview = p }
+                    else { hash = nil;issue = SharedReplaceError.changed.localizedDescription }
+                case .failure(let e):issue = e.localizedDescription
+                }
+            }
+        }
+    }
+    private func applyReplacement() {
+        guard let source = replacementSource,let expected = replacementPreview,!busy else { return }
+        let target = item.url,root = root
+        busy = true;issue = nil
+        DispatchQueue.global(qos:.userInitiated).async {
+            let result = Result { try SharedReplacement.replace(source,target:target,root:root,expected:expected,allowExternalSource:true) }
+            DispatchQueue.main.async {
+                busy = false;hash = nil;clearReplacement();reload()
+                switch result {
+                case .success(let backup):issue = "Đã thay thế, bản gốc: External Backups/"+backup.lastPathComponent
+                case .failure(let e):issue = e.localizedDescription + "\nKiểm tra External Backups nếu đã tạo bản sao."
                 }
             }
         }
