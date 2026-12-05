@@ -52,3 +52,5 @@ V3.2 regression: preserve changed-size and same-size changed cache content even 
 - Manual iPhone 8 Plus: create encrypted package, share, reopen via Files, enter wrong/right password, restore to new folder, cancel, test 32 MiB limit, low disk and force termination. Pending.
 
 V3.4: XCTest catalog round trip, search, favorites/category, changed-file invalidation, metadata bounds and malformed catalog. Manual: select cover, import .sangfile, open encrypted and V1 gói, share/export, verify timestamps and category filter. Pending.
+
+V3.5: XCTest journal and restore roundtrip, changed target, modified backup, protected recovery folder, disguised executable and invalid image. Manual: Files provider read/write, preview, cancel, permission revoked, low disk, crash after journal write, recover by reselecting correct document. Pending.
