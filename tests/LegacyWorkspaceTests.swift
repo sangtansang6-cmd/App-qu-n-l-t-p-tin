@@ -713,4 +713,24 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try AppDataBrowser.list(root:folder,parts:["Link"],showHidden:true))
         XCTAssertFalse(try AppDataBrowser.list(root:folder,parts:[],showHidden:true).rows.contains{$0.name == "Link"})
     }
+
+    func testSmartLibraryCombinedFilters() throws {
+        let now = Date(timeIntervalSince1970:2000000)
+        let entries = [
+            Entry(url:folder.appendingPathComponent("Report.PDF"),folder:false,bytes:12*1024*1024,date:now),
+            Entry(url:folder.appendingPathComponent("report-old.pdf"),folder:false,bytes:15*1024*1024,date:now.addingTimeInterval(-10*86400)),
+            Entry(url:folder.appendingPathComponent(".report.pdf"),folder:false,bytes:13*1024*1024,date:now),
+            Entry(url:folder.appendingPathComponent("report.txt"),folder:false,bytes:12*1024*1024,date:now)
+        ]
+        let filter = SmartLibraryFilter(query:"report",category:"Tài liệu",fileExtension:".pdf",minimumMiB:10,modifiedWithinDays:7,includeHidden:false,sort:"Dung lượng")
+        XCTAssertEqual(filter.results(entries,now:now).map{$0.name},["Report.PDF"])
+    }
+    func testSmartLibraryPresetRoundTripAndLimits() throws {
+        let preset = SmartLibraryPreset(id:UUID(),name:"Tài liệu mới",filter:SmartLibraryFilter(modifiedWithinDays:7))
+        let data = try SmartLibraryPresets.encode([preset])
+        XCTAssertEqual(SmartLibraryPresets.decode(data)?.first?.filter,preset.filter)
+        XCTAssertNil(SmartLibraryPresets.decode(Data("bad".utf8)))
+        XCTAssertThrowsError(try SmartLibraryPresets.encode([preset,preset]))
+        XCTAssertFalse(SmartLibraryFilter(minimumMiB:-1).valid)
+    }
 }
