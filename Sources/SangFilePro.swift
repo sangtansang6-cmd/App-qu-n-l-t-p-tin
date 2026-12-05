@@ -117,16 +117,37 @@ struct FileRow: View {
 }
 struct FilesView: View {
     @ObservedObject var store: Workspace
-    @State private var query = "", draft = "", promptTitle = ""
-    @State private var importing = false, naming = false, newFolder = true
-    @State private var renameItem: Entry?, deleting: Entry?, preview: Entry?, editing: Entry?, sharing: Entry?
+    @State private var query = ""
+    @State private var draft = ""
+    @State private var promptTitle = ""
+    @State private var importing = false
+    @State private var naming = false
+    @State private var newFolder = true
+    @State private var renameItem: Entry? = nil
+    @State private var deleting: Entry? = nil
+    @State private var preview: Entry? = nil
+    @State private var editing: Entry? = nil
+    @State private var sharing: Entry? = nil
     @State private var sort = "Tên"
     var visible: [Entry] { let e = store.entries.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }; switch sort { case "Dung lượng": return e.sorted {$0.bytes > $1.bytes}; case "Ngày": return e.sorted {($0.date ?? .distantPast) > ($1.date ?? .distantPast)}; default: return e } }
     var body: some View {
         NavigationStack {
             VStack(spacing:0) {
                 HStack { Button { store.back() } label: { Image(systemName:"chevron.left").frame(width:44,height:44) }.disabled(store.folder == store.root); VStack(alignment:.leading) { Text("WORKSPACE").font(.caption2.weight(.semibold)).foregroundColor(.secondary); Text("/" + store.relative(store.folder)).font(.subheadline).lineLimit(1) }; Spacer(); Text("\(store.entries.count) mục").font(.caption).foregroundColor(.secondary) }.padding(.horizontal,12)
-                List {
+                fileList
+            }.navigationTitle("SangFile Pro").searchable(text:$query,prompt:"Tìm trong thư mục").toolbar {
+                ToolbarItem(placement:.navigationBarLeading) { Menu { Picker("Sắp xếp",selection:$sort) { ForEach(["Tên","Dung lượng","Ngày"],id:\.self) {Text($0)} }; Button("Về thư mục gốc") {store.go(store.root)}; Button("Làm mới") {store.refresh()} } label:{Image(systemName:"ellipsis.circle")} }
+                ToolbarItem(placement:.navigationBarTrailing) { Menu { Button {importing = true} label:{Label("Nhập từ Tệp",systemImage:"square.and.arrow.down")}; Button {beginName(true)} label:{Label("Thư mục mới",systemImage:"folder.badge.plus")}; Button {beginName(false)} label:{Label("Tập tin mới",systemImage:"doc.badge.plus")}; if store.clipboard != nil {Button {store.paste()} label:{Label("Dán vào đây",systemImage:"doc.on.clipboard")}} } label:{Image(systemName:"plus.circle.fill").font(.title2)} }
+            }.fileImporter(isPresented:$importing,allowedContentTypes:[.item],allowsMultipleSelection:true) { result in switch result { case .success(let urls): store.importFiles(urls); case .failure(let e): store.message = e.localizedDescription } }
+            .alert(promptTitle,isPresented:$naming) { TextField("Tên",text:$draft); Button("Hủy",role:.cancel) {renameItem = nil}; Button("Lưu") { if let i = renameItem {store.rename(i,draft)} else {store.create(draft,isFolder:newFolder)}; renameItem = nil } }
+            .confirmationDialog("Xóa \(deleting?.name ?? "tập tin")?",isPresented:Binding(get:{deleting != nil},set:{if !$0 {deleting = nil}}),titleVisibility:.visible) {Button("Xóa vĩnh viễn",role:.destructive) {if let i = deleting {store.remove(i)}; deleting = nil}; Button("Hủy",role:.cancel) {deleting = nil} }
+            .sheet(item:$preview) { QuickPreview(url:$0.url) }
+            .sheet(item:$sharing) { ShareView(url:$0.url) }
+            .sheet(item:$editing) { TextEditorView(item:$0,store:store) }
+        }.onAppear {store.refresh()}
+    }
+    private var fileList: some View {
+        List {
                     if visible.isEmpty { VStack(spacing:10) { Image(systemName:"folder").font(.system(size:42)).foregroundColor(.secondary); Text(query.isEmpty ? "Thư mục trống" : "Không tìm thấy tệp").font(.headline); if query.isEmpty { Button("Nhập tập tin") { importing = true } } }.frame(maxWidth:.infinity).padding(.vertical,36).listRowSeparator(.hidden) }
                     ForEach(visible) { item in
                         Button { if item.folder { store.go(item.url); query = "" } else { preview = item } } label: { FileRow(item:item) }.buttonStyle(.plain).contextMenu {
@@ -139,16 +160,6 @@ struct FilesView: View {
                         }.swipeActions(edge:.trailing,allowsFullSwipe:false) { Button(role:.destructive) {deleting = item} label:{Label("Xóa",systemImage:"trash")} }
                     }
                 }.listStyle(.plain).refreshable {store.refresh()}
-            }.navigationTitle("SangFile Pro").searchable(text:$query,prompt:"Tìm trong thư mục").toolbar {
-                ToolbarItem(placement:.navigationBarLeading) { Menu { Picker("Sắp xếp",selection:$sort) { ForEach(["Tên","Dung lượng","Ngày"],id:\.self) {Text($0)} }; Button("Về thư mục gốc") {store.go(store.root)}; Button("Làm mới") {store.refresh()} } label:{Image(systemName:"ellipsis.circle")} }
-                ToolbarItem(placement:.navigationBarTrailing) { Menu { Button {importing = true} label:{Label("Nhập từ Tệp",systemImage:"square.and.arrow.down")}; Button {beginName(true)} label:{Label("Thư mục mới",systemImage:"folder.badge.plus")}; Button {beginName(false)} label:{Label("Tập tin mới",systemImage:"doc.badge.plus")}; if store.clipboard != nil {Button {store.paste()} label:{Label("Dán vào đây",systemImage:"doc.on.clipboard")}} } label:{Image(systemName:"plus.circle.fill").font(.title2)} }
-            }.fileImporter(isPresented:$importing,allowedContentTypes:[.item],allowsMultipleSelection:true) { result in switch result { case .success(let urls): store.importFiles(urls); case .failure(let e): store.message = e.localizedDescription } }
-            .alert(promptTitle,isPresented:$naming) { TextField("Tên",text:$draft); Button("Hủy",role:.cancel) {renameItem = nil}; Button("Lưu") { if let i = renameItem {store.rename(i,draft)} else {store.create(draft,isFolder:newFolder)}; renameItem = nil } }
-            .confirmationDialog("Xóa \(deleting?.name ?? "tập tin")?",isPresented:Binding(get:{deleting != nil},set:{if !$0 {deleting = nil}}),titleVisibility:.visible) {Button("Xóa vĩnh viễn",role:.destructive) {if let i = deleting {store.remove(i)}; deleting = nil}; Button("Hủy",role:.cancel) {deleting = nil} }
-            .sheet(item:$preview) { QuickPreview(url:$0.url) }
-            .sheet(item:$sharing) { ShareView(url:$0.url) }
-            .sheet(item:$editing) { TextEditorView(item:$0,store:store) }
-        }.onAppear {store.refresh()}
     }
     func beginName(_ folder: Bool) {renameItem = nil; newFolder = folder; draft = folder ? "Thư mục mới" : "untitled.txt"; promptTitle = folder ? "Thư mục mới" : "Tập tin mới"; naming = true}
     func canEdit(_ item: Entry) -> Bool { ["txt","json","xml","plist","html","css","js","md","csv","log","yaml","yml","swift","mobileconfig"].contains(item.url.pathExtension.lowercased()) && item.bytes <= 2_000_000 }
@@ -166,7 +177,9 @@ struct TextEditorView: View {
     let item: Entry
     @ObservedObject var store: Workspace
     @Environment(\.dismiss) private var dismiss
-    @State private var text = "", issue: String? = nil, loaded = false
+    @State private var text = ""
+    @State private var issue: String? = nil
+    @State private var loaded = false
     var body: some View { NavigationStack { Group {if let issue = issue {Text(issue).padding()} else {TextEditor(text:$text).font(.system(.body,design:.monospaced)).autocorrectionDisabled().padding(8)} }.navigationTitle(item.name).navigationBarTitleDisplayMode(.inline).toolbar {ToolbarItem(placement:.cancellationAction){Button("Đóng"){dismiss()}}; ToolbarItem(placement:.confirmationAction){Button("Lưu"){save()}.disabled(!loaded)} } }.onAppear {do {let data = try Data(contentsOf:item.url); guard let s = String(data:data,encoding:.utf8) else {issue = "Chỉ hỗ trợ tệp văn bản UTF-8. PLIST nhị phân không được chỉnh sửa."; return}; text = s; loaded = true} catch {issue = error.localizedDescription}} }
     func save() {do {guard store.valid(item.url) else {return}; let data = Data(text.utf8); let ext = item.url.pathExtension.lowercased(); if ext == "json" { _ = try JSONSerialization.jsonObject(with:data,options:.fragmentsAllowed) }; if ext == "plist" || ext == "mobileconfig" { _ = try PropertyListSerialization.propertyList(from:data,options:[],format:nil) }; try data.write(to:item.url,options:.atomic); store.refresh(); dismiss()} catch {store.message = "Không lưu được: " + error.localizedDescription} }
 }
