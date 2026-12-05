@@ -70,8 +70,7 @@ struct StorageOptimizerView:View {
                     .disabled(busy)
                 if busy { ProgressView("Đang xử lý…"); Button("Hủy quét"){job?.cancel()}.disabled(job == nil) }
                 if let data = inventory {
-                    Text(sizeText(data.total)).font(.system(size:34,weight:.bold,design:.rounded))
-                    Text("\(data.files) tập tin đã quét").font(.caption)
+                    DragonHero(subtitle:"STORAGE INTELLIGENCE",value:sizeText(data.total),detail:"\(data.files) tập tin đã quét")
                     LabeledContent("Dữ liệu không đề xuất dọn",value:sizeText(data.protectedBytes))
                     LabeledContent("Bản trùng có thể chuyển",value:sizeText(data.duplicates.potential))
                     if data.limited || data.duplicates.limited { Text("Kết quả giới hạn: 20.000 mục, 512 MiB băm, 200 tệp lớn/gói cũ.").font(.caption).foregroundColor(.secondary) }

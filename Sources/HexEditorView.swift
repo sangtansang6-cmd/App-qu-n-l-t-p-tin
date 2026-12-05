@@ -29,7 +29,7 @@ struct HexEditorView: View {
     private var editor: some View {
         Form {
             Section {
-                Text(model.url.lastPathComponent).font(.headline)
+                HStack(spacing:10) { DragonSeal().frame(width:32,height:32); VStack(alignment:.leading) { Text("HEX WORKBENCH").font(.caption2.weight(.semibold)).foregroundColor(DragonPalette.adaptiveGold); Text(model.url.lastPathComponent).font(.headline).lineLimit(2) } }
                 if model.isOpen {
                     Text("\(model.size) byte")
                     if model.dirty { Label("Có thay đổi chưa lưu", systemImage: "pencil") }
@@ -136,7 +136,7 @@ struct HexEditorView: View {
                     value = hex
                 } label: {
                     Text(hex).padding(.horizontal, 3).frame(minHeight: 36)
-                        .background(model.selected == position ? Color.accentColor.opacity(0.2) : Color.clear)
+                        .background(model.selected == position ? Color.accentColor.opacity(0.22) : Color.clear,in:RoundedRectangle(cornerRadius:5))
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Vị trí \(position), byte \(hex)")

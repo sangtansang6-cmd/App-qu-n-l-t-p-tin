@@ -113,15 +113,15 @@ struct HomeView: View {
     @State private var openedPackage:Entry?
     @State private var openingPackage = false
     @AppStorage("SangFile.Theme.v2") private var theme = "Hệ thống"
-    @AppStorage("SangFile.Accent.v2") private var accent = "Lam"
+    @AppStorage("SangFile.Accent.v2") private var accent = "Vàng"
     var body: some View {
         TabView {
             FilesView(store:store,downloads:downloads).tabItem { Label("Tập tin",systemImage:"folder") }
             FavoritesView(store:store).tabItem { Label("Yêu thích",systemImage:"star") }
             StorageView(store:store).tabItem { Label("Dung lượng",systemImage:"internaldrive") }
             RecoveryView(store:store).tabItem { Label("Khôi phục",systemImage:"clock.arrow.circlepath") }
-            NavigationStack { List { Section("Giao diện") { Picker("Chế độ",selection:$theme) { ForEach(["Hệ thống","Sáng","Tối"],id:\.self) { Text($0) } }; Picker("Màu nhấn",selection:$accent) { ForEach(["Lam","Vàng","Ngọc"],id:\.self) { Text($0) } } }; Section("Công cụ") { NavigationLink { ReplacementHistoryView(root:store.root) } label:{Label("Lịch sử thay thế",systemImage:"clock.arrow.circlepath")}; NavigationLink { PackageLibraryView(store:store) } label:{Label("Thư viện .sangfile",systemImage:"books.vertical")}; NavigationLink { AppStorageManagerView(store:store) } label:{Label("Ứng dụng & bộ nhớ",systemImage:"square.grid.2x2")}; NavigationLink { SmartCleanerView(store:store) } label: { Label("Dọn dẹp Workspace",systemImage:"sparkles") }; NavigationLink { DownloadCenter(manager:downloads) } label: { Label("Trình tải xuống",systemImage:"arrow.down.circle") } }; Section("Ứng dụng") { LabeledContent("Phiên bản",value:Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
-        }.onOpenURL { url in importOpenedPackage(url) }.sheet(item:$openedPackage,onDismiss:{store.refresh()}) { PackagePreviewView(item:$0,root:store.root) }.onAppear { downloads.configure(root:store.root,onSaved:{store.refresh()}) }.preferredColorScheme(theme == "Sáng" ? .light : theme == "Tối" ? .dark : nil).tint(accent == "Vàng" ? .orange : accent == "Ngọc" ? .teal : .blue).alert("SangFile Pro",isPresented:Binding(get:{store.message != nil},set:{if !$0 {store.message = nil}})) { Button("OK") {store.message = nil} } message: { Text(store.message ?? "") }
+            NavigationStack { DragonSettingsView(store:store,downloads:downloads,theme:$theme,accent:$accent) }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
+        }.onOpenURL { url in importOpenedPackage(url) }.sheet(item:$openedPackage,onDismiss:{store.refresh()}) { PackagePreviewView(item:$0,root:store.root) }.onAppear { downloads.configure(root:store.root,onSaved:{store.refresh()}) }.preferredColorScheme(theme == "Sáng" ? .light : theme == "Tối" ? .dark : nil).tint(DragonPalette.accent(accent)).alert("SangFile Pro",isPresented:Binding(get:{store.message != nil},set:{if !$0 {store.message = nil}})) { Button("OK") {store.message = nil} } message: { Text(store.message ?? "") }
     }
     private func importOpenedPackage(_ url:URL) {
         guard url.isFileURL,url.pathExtension.lowercased() == "sangfile",!openingPackage else { return }
@@ -144,7 +144,7 @@ struct HomeView: View {
 }
 struct FileRow: View {
     let item: Entry
-    var body: some View { HStack(spacing:12) { Image(systemName:item.icon).font(.system(size:25)).foregroundColor(item.folder ? .blue : .secondary).frame(width:38); VStack(alignment:.leading,spacing:4) { Text(item.name).lineLimit(1).foregroundColor(.primary); Text(item.folder ? "Thư mục" : sizeText(item.bytes)).font(.caption).foregroundColor(.secondary) }; Spacer(); if item.folder { Image(systemName:"chevron.right").font(.caption).foregroundColor(.secondary) } }.padding(.vertical,5) }
+    var body: some View { HStack(spacing:12) { DragonFileGlyph(item:item,size:38); VStack(alignment:.leading,spacing:4) { Text(item.name).lineLimit(1).foregroundColor(.primary); Text(item.folder ? "Thư mục" : sizeText(item.bytes)).font(.caption).foregroundColor(.secondary) }; Spacer(); if item.folder { Image(systemName:"chevron.right").font(.caption).foregroundColor(.secondary) } }.padding(.vertical,5) }
 }
 struct FilesView: View {
     @ObservedObject var store: Workspace
@@ -162,6 +162,7 @@ struct FilesView: View {
     @State private var confirmBatchTrash = false
     @State private var showSearch = false
     @State private var showDashboard = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var tabs: [URL] = []
     @State private var activeTab = 0
     @State private var category: FileCategory = .all
@@ -190,6 +191,9 @@ struct FilesView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing:0) {
+                if store.folder == store.root && !compact && !selecting && query.isEmpty && !dynamicTypeSize.isAccessibilitySize {
+                    Button { showDashboard = true } label:{ DragonHero(subtitle:"DRAGON SIGNATURE",value:"Kho dữ liệu",detail:"\(store.entries.count) mục tại thư mục gốc") }.buttonStyle(.plain).accessibilityHint("Mở tổng quan Workspace").padding(.horizontal,12).padding(.top,6).padding(.bottom,4)
+                }
                 breadcrumbBar
                 premiumControls
                 if showTools && !selecting { quickTools }
@@ -227,9 +231,9 @@ struct FilesView: View {
     }
     private var fileList: some View {
         List {
-                    if visible.isEmpty { VStack(spacing:10) { Image(systemName:"folder").font(.system(size:42)).foregroundColor(.secondary); Text(query.isEmpty && category == .all ? "Thư mục trống" : "Không tìm thấy tệp").font(.headline); if query.isEmpty { Text("Nhập ZIP, IPA, PDF hoặc tài liệu từ ứng dụng Tệp.").font(.subheadline).foregroundColor(.secondary).multilineTextAlignment(.center); Button { importFolders = false; importing = true } label: { Label("Nhập tập tin",systemImage:"square.and.arrow.down") }.buttonStyle(.borderedProminent).tint(.blue); Button("Tạo thư mục mới") { beginName(true) }.buttonStyle(.borderless) } }.frame(maxWidth:.infinity).padding(.vertical,36).listRowSeparator(.hidden) }
+                    if visible.isEmpty { VStack(spacing:10) { Image(systemName:"folder").font(.system(size:42)).foregroundColor(.secondary); Text(query.isEmpty && category == .all ? "Thư mục trống" : "Không tìm thấy tệp").font(.headline); if query.isEmpty { Text("Nhập ZIP, IPA, PDF hoặc tài liệu từ ứng dụng Tệp.").font(.subheadline).foregroundColor(.secondary).multilineTextAlignment(.center); Button { importFolders = false; importing = true } label: { Label("Nhập tập tin",systemImage:"square.and.arrow.down") }.buttonStyle(.borderedProminent); Button("Tạo thư mục mới") { beginName(true) }.buttonStyle(.borderless) } }.frame(maxWidth:.infinity).padding(.vertical,36).listRowSeparator(.hidden) }
                     ForEach(visible) { item in
-                        Button { openItem(item) } label: { HStack { if selecting { Image(systemName:selection.contains(item.url) ? "checkmark.circle.fill" : "circle").foregroundColor(.blue) }; FileRow(item:item) }.padding(.vertical,compact ? -4 : 2) }.buttonStyle(.plain)
+                        Button { openItem(item) } label: { HStack { if selecting { Image(systemName:selection.contains(item.url) ? "checkmark.circle.fill" : "circle").foregroundColor(.accentColor) }; FileRow(item:item) }.padding(.vertical,compact ? -4 : 2) }.buttonStyle(.plain)
                             .contextMenu { if !selecting { itemMenu(item) } }
                             .swipeActions(edge:.trailing,allowsFullSwipe:false) { if !selecting { Button(role:.destructive) {deleting = item} label:{Label("Xóa",systemImage:"trash")} } }
                     }
@@ -269,7 +273,7 @@ if !item.folder { Button { preview = item } label: {Label("Xem trước",systemI
             Button { store.back() } label: { Image(systemName:"chevron.left").frame(width:40,height:44) }.disabled(store.folder == store.root).accessibilityLabel("Thư mục cha")
             ScrollView(.horizontal,showsIndicators:false) {
                 HStack(spacing:5) {
-                    Button { store.go(store.root); query = "" } label: { Label("Workspace",systemImage:"folder.fill").font(.caption.weight(.semibold)) }
+                    Button { store.go(store.root); query = "" } label: { HStack(spacing:6) { DragonSeal().frame(width:23,height:23); Text("Workspace").font(.caption.weight(.semibold)) } }
                     let components = store.relative(store.folder).split(separator:"/").map(String.init)
                     ForEach(components.indices,id:\.self) { i in
                         Image(systemName:"chevron.right").font(.caption2).foregroundColor(.secondary)
@@ -286,10 +290,10 @@ if !item.folder { Button { preview = item } label: {Label("Xem trước",systemI
     private var quickTools: some View {
         ScrollView(.horizontal,showsIndicators:false) {
             HStack(spacing:12) {
-                tool("Ứng dụng",icon:"square.grid.2x2") { showAppStorage = true }
+                tool("Bộ nhớ",icon:"internaldrive") { showAppStorage = true }
                 tool("Nguồn",icon:"externaldrive") { showSources = true }
                 tool("Nhập",icon:"square.and.arrow.down") { importFolders = false; importing = true }
-                tool("Gói",icon:"archivebox") { showPackages = true }
+                tool("SangFile",icon:"archivebox") { showPackages = true }
                 tool("Dọn dẹp",icon:"sparkles") { showCleaner = true }
                 tool("Tải",icon:"arrow.down.circle") { showDownloads = true }
             }.padding(.horizontal,12).padding(.vertical,7)
@@ -300,7 +304,7 @@ if !item.folder { Button { preview = item } label: {Label("Xem trước",systemI
             VStack(spacing:5) {
                 Image(systemName:icon).font(.system(size:19,weight:.semibold))
                 Text(title).font(.caption2.weight(.medium))
-            }.frame(width:63,height:49).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:11))
+            }.frame(width:68,height:52).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).strokeBorder(Color.accentColor.opacity(0.15),lineWidth:1))
         }.buttonStyle(.plain).foregroundColor(.accentColor).accessibilityLabel(title)
     }
     private var premiumControls: some View {
@@ -318,7 +322,7 @@ if !item.folder { Button { preview = item } label: {Label("Xem trước",systemI
                         Button { switchTab(i) } label: {
                             Text(tabs[i] == store.root ? "Workspace" : tabs[i].lastPathComponent).font(.caption.weight(.medium)).lineLimit(1)
                                 .padding(.horizontal,12).padding(.vertical,10)
-                                .background(i == activeTab ? Color.blue.opacity(0.17) : Color.secondary.opacity(0.10),in:Capsule())
+                                .background(i == activeTab ? Color.accentColor.opacity(0.17) : Color.secondary.opacity(0.10),in:Capsule())
                         }.buttonStyle(.plain).contextMenu { if tabs.count > 1 { Button("Đóng tab") { closeTab(i) } } }
                     }
                     Button { if tabs.count < 6 { tabs.append(store.folder); activeTab = tabs.count-1 } else { store.message = "Tối đa 6 tab." } } label: { Image(systemName:"plus.circle").frame(width:40,height:40) }.accessibilityLabel("Mở tab mới")
@@ -390,8 +394,8 @@ if !item.folder { Button { preview = item } label: {Label("Xem trước",systemI
                 ForEach(visible) { item in
                     Button { openItem(item) } label: {
                         VStack(spacing:8) {
-                            HStack { Spacer(); if selecting { Image(systemName:selection.contains(item.url) ? "checkmark.circle.fill" : "circle").foregroundColor(.blue) } }
-                            Image(systemName:item.icon).font(.system(size:34)).foregroundColor(item.folder ? .blue : .secondary)
+                            HStack { Spacer(); if selecting { Image(systemName:selection.contains(item.url) ? "checkmark.circle.fill" : "circle").foregroundColor(.accentColor) } }
+                            DragonFileGlyph(item:item,size:48)
                             Text(item.name).font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.center).foregroundColor(.primary)
                             Text(item.folder ? "Thư mục" : sizeText(item.bytes)).font(.caption2).foregroundColor(.secondary)
                             Spacer(minLength:0)

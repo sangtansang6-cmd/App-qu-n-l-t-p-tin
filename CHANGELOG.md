@@ -81,3 +81,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.7 — Storage Optimization (candidate)
 - Workspace inventory by category; large file review and recoverable trash, old package inventory, stronger backup exclusions and duplicate scan metadata checks. Three regression tests. CI pending.
+
+## V3.8 — Dragon Signature (candidate)
+- Own design system, dragon seal, branded file and package icons, home hero, dashboard, storage, settings and HEX headers, compact mode and adaptive accent. Existing settings keys and launcher icon preserved. CI pending.

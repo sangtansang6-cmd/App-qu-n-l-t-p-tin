@@ -288,7 +288,7 @@ struct PackagePreviewView: View {
         NavigationStack {
             List {
                 Section("Gói SangFile") {
-                    Label(item.name,systemImage:"archivebox.fill").font(.headline)
+                    HStack(spacing:12) { DragonFileGlyph(item:item,size:46); VStack(alignment:.leading,spacing:4) { Text("SANGFILE PACKAGE").font(.caption2.weight(.semibold)).foregroundColor(DragonPalette.adaptiveGold); Text(item.name).font(.headline) } }
                     if encrypted {
                         Label("Gói mã hóa AES-256-GCM",systemImage:"lock.shield")
                         SecureField("Mật khẩu",text:$password)

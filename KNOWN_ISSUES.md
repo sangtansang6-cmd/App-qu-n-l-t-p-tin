@@ -23,3 +23,5 @@ V3.5.1: temporary data is read-only inventory; managed caches are deliberately e
 V3.6 candidate: compare limit 512 MiB per file; text/structured preview 128 KiB; first 64 differing offsets, first 2,000 lines and max 400 displayed differences. Byte comparison is positional, not insertion alignment. XML comparison is textual, not semantic. JSON/PLIST normalization uses Foundation and is not a proof of semantic equivalence. Encoding hints are sampled, signatures are heuristic. No device validation yet.
 
 V3.7: logical file sizes, not guaranteed physical allocated bytes; moving to trash does not free device space. Old packages are inventory only. Large file selection rechecks size and modified time, not full hash. Scan limits 20,000 items, 512 MiB hashed, 200 large files and 200 old packages. CI/device validation pending.
+
+V3.8: in-app vector seal is stylized, launcher icon remains the existing upscaled source unless original 1024px is provided. In-app glyph is not a system document icon in Files. UI has not been visually verified on a physical iPhone; existing regression CI pending.
