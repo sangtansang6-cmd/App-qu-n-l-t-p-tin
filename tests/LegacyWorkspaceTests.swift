@@ -115,4 +115,37 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try service.verify(record))
         XCTAssertThrowsError(try service.restoreBackup(record))
     }
+
+    func testVersionHistoryRestoresCopy() throws {
+        let workspace = folder.appendingPathComponent("Local",isDirectory:true)
+        try fm.createDirectory(at:workspace,withIntermediateDirectories:true)
+        let service = try RecoveryStore(root:workspace,base:folder.appendingPathComponent("Recovery",isDirectory:true))
+        let file = workspace.appendingPathComponent("note.txt")
+        let backup = workspace.appendingPathComponent("note.txt.bak")
+        try Data("new".utf8).write(to:file)
+        try Data("old".utf8).write(to:backup)
+        try service.recordVersion(original:file,backup:backup)
+        let record = try XCTUnwrap(service.versions().first)
+        let restored = try service.restoreVersion(record)
+        XCTAssertEqual(try Data(contentsOf:restored),Data("old".utf8))
+        XCTAssertEqual(try Data(contentsOf:file),Data("new".utf8))
+        try Data("changed".utf8).write(to:backup)
+        XCTAssertThrowsError(try service.restoreVersion(record))
+    }
+    func testImportBackupAndRejectCorruptArchive() throws {
+        let workspace = folder.appendingPathComponent("Local",isDirectory:true)
+        try fm.createDirectory(at:workspace,withIntermediateDirectories:true)
+        let service = try RecoveryStore(root:workspace,base:folder.appendingPathComponent("Recovery",isDirectory:true))
+        let data = Data("portable".utf8)
+        try data.write(to:workspace.appendingPathComponent("note.txt"))
+        let zip = folder.appendingPathComponent("portable.zip")
+        try ArchiveTools.pack(workspace,to:zip)
+        let imported = try service.importBackup(zip)
+        let restored = try service.restoreBackup(imported)
+        XCTAssertEqual(try Data(contentsOf:restored.appendingPathComponent("Local/note.txt")),data)
+        let corrupt = folder.appendingPathComponent("corrupt.zip")
+        try Data("invalid".utf8).write(to:corrupt)
+        XCTAssertThrowsError(try service.importBackup(corrupt))
+        XCTAssertEqual(try service.records(true).count,1)
+    }
 }

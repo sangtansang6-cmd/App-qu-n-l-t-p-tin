@@ -331,7 +331,13 @@ private final class HexEditorModel: ObservableObject {
         saving = true
         run("Đang sao lưu và lưu tập tin") {
             let backup = try await session.save()
-            self.message = "Đã lưu. Bản sao lưu: " + backup.lastPathComponent
+            let original = self.url
+            let root = self.workspaceURL
+            let recorded = await Task.detached(priority:.utility) {
+                do { try RecoveryStore(root:root).recordVersion(original:original,backup:backup); return true }
+                catch { return false }
+            }.value
+            self.message = "Đã lưu. Bản sao lưu: " + backup.lastPathComponent + (recorded ? "" : " (chưa ghi được lịch sử)")
             try await self.refresh(session)
         }
     }
