@@ -106,14 +106,15 @@ final class Workspace: ObservableObject {
 func sizeText(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file) }
 struct HomeView: View {
     @StateObject private var store = Workspace()
+    @StateObject private var downloads = DownloadManager()
     var body: some View {
         TabView {
-            FilesView(store:store).tabItem { Label("Tập tin",systemImage:"folder") }
+            FilesView(store:store,downloads:downloads).tabItem { Label("Tập tin",systemImage:"folder") }
             FavoritesView(store:store).tabItem { Label("Yêu thích",systemImage:"star") }
             StorageView(store:store).tabItem { Label("Dung lượng",systemImage:"internaldrive") }
             RecoveryView(store:store).tabItem { Label("Khôi phục",systemImage:"clock.arrow.circlepath") }
-            NavigationStack { List { Section("Ứng dụng") { LabeledContent("Phiên bản",value:Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
-        }.tint(.blue).alert("SangFile Pro",isPresented:Binding(get:{store.message != nil},set:{if !$0 {store.message = nil}})) { Button("OK") {store.message = nil} } message: { Text(store.message ?? "") }
+            NavigationStack { List { Section("Công cụ") { NavigationLink { DownloadCenter(manager:downloads) } label: { Label("Trình tải xuống",systemImage:"arrow.down.circle") } }; Section("Ứng dụng") { LabeledContent("Phiên bản",value:Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
+        }.onAppear { downloads.configure(root:store.root,onSaved:{store.refresh()}) }.tint(.blue).alert("SangFile Pro",isPresented:Binding(get:{store.message != nil},set:{if !$0 {store.message = nil}})) { Button("OK") {store.message = nil} } message: { Text(store.message ?? "") }
     }
 }
 struct FileRow: View {
@@ -122,6 +123,8 @@ struct FileRow: View {
 }
 struct FilesView: View {
     @ObservedObject var store: Workspace
+    @ObservedObject var downloads: DownloadManager
+    @State private var showDownloads = false
     @State private var query = ""
     @State private var draft = ""
     @State private var promptTitle = ""
@@ -147,10 +150,11 @@ struct FilesView: View {
                 fileList.disabled(busy)
             }.navigationTitle("SangFile Pro").searchable(text:$query,prompt:"Tìm trong thư mục").toolbar {
                 ToolbarItem(placement:.navigationBarLeading) { Menu { Picker("Sắp xếp",selection:$sort) { ForEach(["Tên","Dung lượng","Ngày"],id:\.self) {Text($0)} }; Button("Về thư mục gốc") {store.go(store.root)}; Button("Làm mới") {store.refresh()} } label:{Image(systemName:"ellipsis.circle")} }
-                ToolbarItem(placement:.navigationBarTrailing) { Menu { Button {importing = true} label:{Label("Nhập từ Tệp",systemImage:"square.and.arrow.down")}; Button {beginName(true)} label:{Label("Thư mục mới",systemImage:"folder.badge.plus")}; Button {beginName(false)} label:{Label("Tập tin mới",systemImage:"doc.badge.plus")}; if store.clipboard != nil {Button {store.paste()} label:{Label("Dán vào đây",systemImage:"doc.on.clipboard")}} } label:{Image(systemName:"plus.circle.fill").font(.title2)} }
+                ToolbarItem(placement:.navigationBarTrailing) { Menu { Button {showDownloads = true} label:{Label("Tải từ HTTPS",systemImage:"arrow.down.circle")}; Button {importing = true} label:{Label("Nhập từ Tệp",systemImage:"square.and.arrow.down")}; Button {beginName(true)} label:{Label("Thư mục mới",systemImage:"folder.badge.plus")}; Button {beginName(false)} label:{Label("Tập tin mới",systemImage:"doc.badge.plus")}; if store.clipboard != nil {Button {store.paste()} label:{Label("Dán vào đây",systemImage:"doc.on.clipboard")}} } label:{Image(systemName:"plus.circle.fill").font(.title2)} }
             }.fileImporter(isPresented:$importing,allowedContentTypes:[.item],allowsMultipleSelection:true) { result in switch result { case .success(let urls): store.importFiles(urls); case .failure(let e): store.message = e.localizedDescription } }
             .alert(promptTitle,isPresented:$naming) { TextField("Tên",text:$draft); Button("Hủy",role:.cancel) {renameItem = nil}; Button("Lưu") { if let i = renameItem {store.rename(i,draft)} else {store.create(draft,isFolder:newFolder)}; renameItem = nil } }
             .confirmationDialog("Xóa \(deleting?.name ?? "tập tin")?",isPresented:Binding(get:{deleting != nil},set:{if !$0 {deleting = nil}}),titleVisibility:.visible) {Button("Chuyển vào thùng rác",role:.destructive) {if let i = deleting {store.remove(i)}; deleting = nil}; Button("Hủy",role:.cancel) {deleting = nil} }
+            .sheet(isPresented:$showDownloads) { NavigationStack { DownloadCenter(manager:downloads).toolbar { ToolbarItem(placement:.cancellationAction) { Button("Đóng") { showDownloads = false } } } } }
             .sheet(item:$preview) { QuickPreview(url:$0.url) }
             .sheet(item:$sharing) { ShareView(url:$0.url) }
             .sheet(item:$editing) { TextEditorView(item:$0,store:store) }
