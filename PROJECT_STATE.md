@@ -65,3 +65,5 @@ V3.3 merged e37194aef49676d79cc8b1db73ff1cd72e6fe3dd; CI 47486467018, 41/41. V3.
 V3.5 merged 98695bb00ef03dd6a0a84645d1a4605dd430b5e9; CI 47488046140, 46/46 (11 HEX + 35 XCTest), IPA artifact 15919377671. V3.5.1 candidate branch feature/v3.5.1-storage-pro adds app-owned cache inventory/selection/cleanup, HTTP cache, disk metrics, authorized folder tree, 3 tests. CI pending; no private app container access. Next V3.6 after validation.
 
 V3.5.1 merged 049ef26efcce59f919aa7142d9f7f999d3a8bf0a; CI 47488662929 passed 49/49 (11 HEX + 38 XCTest); artifact 15919398804. V3.6 candidate feature/v3.6-advanced-workbench adds read-only comparison and integrity analysis. Four tests added; CI pending. V3.7 follows green CI.
+
+V3.7 candidate feature/v3.7-storage-optimization is based on V3.6 candidate e2a3dae0cd8baf534498c1e5a075334f2e5d7291; do not merge until V3.6 is green/merged and V3.7 CI passes. Storage inventory, duplicate protections and tests added. V3.8 follows validation.
