@@ -1,7 +1,7 @@
 name: Build iOS IPA
 on:
   push:
-    branches: [main, feature/v1.3-hex-editor, feature/v1.4-backup-recovery, feature/v1.5-download-manager, feature/v2.0-premium, feature/v2.1-advanced-editor, feature/v2.2-file-workbench]
+    branches: [main, feature/v1.3-hex-editor, feature/v1.4-backup-recovery, feature/v1.5-download-manager, feature/v2.0-premium, feature/v2.1-advanced-editor, feature/v2.2-file-workbench, feature/v2.3-connected-folders]
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
           set -euo pipefail
           mkdir -p Payload
           ditto build/SangFilePro.app Payload/SangFilePro.app
-          ipa=SangFilePro-V2.2-iOS16-unsigned.ipa
+          ipa=SangFilePro-V2.3-iOS16-unsigned.ipa
           zip -qry "$ipa" Payload
           unzip -t "$ipa"
           unzip -q "$ipa" -d "$RUNNER_TEMP/ipa-check"
@@ -58,8 +58,8 @@ jobs:
           value() { /usr/libexec/PlistBuddy -c "Print :$1" "$info"; }
           test "$(value CFBundleIdentifier)" = vn.sangfile.pro
           test "$(value MinimumOSVersion)" = 16.0
-          test "$(value CFBundleShortVersionString)" = 2.2
-          test "$(value CFBundleVersion)" = 9
+          test "$(value CFBundleShortVersionString)" = 2.3
+          test "$(value CFBundleVersion)" = 10
           executable="$app/$(value CFBundleExecutable)"
           test -x "$executable"
           test "$(lipo -archs "$executable")" = arm64
@@ -68,7 +68,7 @@ jobs:
           shasum -a 256 "$ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: SangFilePro-V2.2-iOS16-unsigned
-          path: SangFilePro-V2.2-iOS16-unsigned.ipa
+          name: SangFilePro-V2.3-iOS16-unsigned
+          path: SangFilePro-V2.3-iOS16-unsigned.ipa
           if-no-files-found: error
           retention-days: 14

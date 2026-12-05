@@ -11,7 +11,10 @@
 | 2.0 | Giao diện và thao tác nâng cao | Dashboard, nhiều tab, lưới, danh sách, chọn nhiều, xử lý hàng loạt, tìm toàn Workspace, phân loại, mục gần đây và tùy chỉnh. |
 | 2.1 | Trình soạn thảo nâng cao | Tô cú pháp, số dòng, tìm thay thế, định dạng JSON/XML, hoàn tác, so sánh và phát hiện lỗi. |
 | 2.2 | File Workbench | Nhập thư mục được cấp quyền, thông tin tệp, hiển thị tệp ẩn, SHA-256, thay thế tệp trong Workspace có bản sao lưu. |
-| 2.3 | Quản lý dữ liệu và lưu trữ | Nguồn thư mục do người dùng cấp quyền, sao lưu chọn lọc, kiểm tra và dọn dữ liệu tạm riêng của SangFile có xác nhận. |
+| 2.3 | Connected Folders | Lưu quyền thư mục do người dùng chọn, duyệt chỉ đọc, sao chép an toàn vào Workspace. |
+| 2.4 | Dọn dẹp | Quét dữ liệu tạm của SangFile, xem trước và xác nhận dọn. |
+| 2.5 | Gói dữ liệu | Sao lưu chọn lọc, đóng gói và kiểm tra toàn vẹn. |
+| 2.6 | Giao diện | Hoàn thiện File Workbench, logo rồng, thao tác nhanh. |
 | 3.0 | Hoàn thiện và phát hành | Hồi quy toàn hệ thống, đánh giá hiệu năng, tài liệu và IPA iOS 16 qua Actions. |
 
 V1.2 là mốc cơ sở để phát triển V1.3. Các mục từ V1.4 là kế hoạch cho phiên bản sau.

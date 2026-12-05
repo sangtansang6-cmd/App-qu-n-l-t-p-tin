@@ -39,3 +39,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 - Nhập thư mục và tập tin được cấp quyền, chống symlink, không ghi đè, kiểm tra dung lượng theo byte.
 - Tệp ẩn, thông tin chi tiết, SHA-256 và thay thế có bản gốc .bak trong Workspace.
 - Hoãn Media Center nâng cao.
+
+## V2.3 Connected Folders (development)
+- Thêm nguồn thư mục được cấp quyền, lưu bookmark, duyệt chỉ đọc, sao chép vào Workspace, bỏ nguồn.

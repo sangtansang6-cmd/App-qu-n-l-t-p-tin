@@ -129,6 +129,7 @@ struct FilesView: View {
     @ObservedObject var store: Workspace
     @ObservedObject var downloads: DownloadManager
     @State private var showDownloads = false
+    @State private var showSources = false
     @AppStorage("SangFile.Grid.v2") private var gridMode = false
     @State private var selecting = false
     @State private var selection: Set<URL> = []
@@ -167,7 +168,7 @@ struct FilesView: View {
                 if selecting { batchBar }
                 Group { if gridMode && !visible.isEmpty { fileGrid } else { fileList } }.disabled(busy)
             }.navigationTitle("SangFile Pro").navigationBarTitleDisplayMode(.inline).searchable(text:$query,prompt:"Tìm trong thư mục").toolbar {
-                ToolbarItem(placement:.navigationBarLeading) { Menu { Toggle("Hiện tập tin ẩn",isOn:$showHidden); Button {showDashboard = true} label:{Label("Tổng quan Workspace",systemImage:"square.grid.2x2")}; Button {showSearch = true} label:{Label("Tìm toàn Workspace",systemImage:"magnifyingglass")}; Picker("Sắp xếp",selection:$sort) { ForEach(["Tên","Dung lượng","Ngày"],id:\.self) {Text($0)} }; Button("Về thư mục gốc") {store.go(store.root)}; Button("Làm mới") {store.refresh()} } label:{Image(systemName:"ellipsis.circle")} }
+                ToolbarItem(placement:.navigationBarLeading) { Menu { Button {showSources = true} label:{Label("Nguồn thư mục",systemImage:"externaldrive")}; Toggle("Hiện tập tin ẩn",isOn:$showHidden); Button {showDashboard = true} label:{Label("Tổng quan Workspace",systemImage:"square.grid.2x2")}; Button {showSearch = true} label:{Label("Tìm toàn Workspace",systemImage:"magnifyingglass")}; Picker("Sắp xếp",selection:$sort) { ForEach(["Tên","Dung lượng","Ngày"],id:\.self) {Text($0)} }; Button("Về thư mục gốc") {store.go(store.root)}; Button("Làm mới") {store.refresh()} } label:{Image(systemName:"ellipsis.circle")} }
                 ToolbarItem(placement:.navigationBarTrailing) { Menu { Button {showDownloads = true} label:{Label("Tải từ HTTPS",systemImage:"arrow.down.circle")}; Button {importFolders = false; importing = true} label:{Label("Nhập tập tin",systemImage:"square.and.arrow.down")}; Button {importFolders = true; importing = true} label:{Label("Nhập thư mục dữ liệu",systemImage:"folder.badge.plus")}; Button {beginName(true)} label:{Label("Thư mục mới",systemImage:"folder.badge.plus")}; Button {beginName(false)} label:{Label("Tập tin mới",systemImage:"doc.badge.plus")}; if !store.batch.isEmpty {Button {store.pasteBatch()} label:{Label("Dán nhóm tập tin",systemImage:"doc.on.clipboard")}}; if store.clipboard != nil {Button {store.paste()} label:{Label("Dán vào đây",systemImage:"doc.on.clipboard")}} } label:{Image(systemName:"plus.circle.fill").font(.title2)} }
             }.fileImporter(isPresented:$importing,allowedContentTypes:importFolders ? [.folder] : [.item],allowsMultipleSelection:true) { result in switch result { case .success(let urls): importWorkbench(urls); case .failure(let e): store.message = e.localizedDescription } }
             .alert(promptTitle,isPresented:$naming) { TextField("Tên",text:$draft); Button("Hủy",role:.cancel) {renameItem = nil}; Button("Lưu") { if let i = renameItem {store.rename(i,draft)} else {store.create(draft,isFolder:newFolder)}; renameItem = nil } }
@@ -175,6 +176,7 @@ struct FilesView: View {
             .alert("Chuyển các mục đã chọn vào thùng rác?",isPresented:$confirmBatchTrash) { Button("Chuyển vào thùng rác",role:.destructive) { store.trashBatch(selectedEntries); selection = []; selecting = false }; Button("Hủy",role:.cancel) {} }
             .sheet(isPresented:$showSearch) { WorkspaceSearchView(root:store.root,showHidden:showHidden,onOpen:{item in showSearch = false; DispatchQueue.main.asyncAfter(deadline:.now()+0.35) { openItem(item) }}) }
             .sheet(isPresented:$showDashboard) { WorkspaceDashboard(store:store,onOpen:{item in showDashboard = false; DispatchQueue.main.asyncAfter(deadline:.now()+0.35) { openItem(item) }}) }
+            .sheet(isPresented:$showSources) { ConnectedFoldersView(store:store) }
             .sheet(isPresented:$showDownloads) { NavigationStack { DownloadCenter(manager:downloads).toolbar { ToolbarItem(placement:.cancellationAction) { Button("Đóng") { showDownloads = false } } } } }
             .sheet(item:$information,onDismiss:{store.refresh()}) { FileDetailsView(item:$0,root:store.root) }
             .sheet(item:$preview) { QuickPreview(url:$0.url) }
