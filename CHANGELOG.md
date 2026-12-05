@@ -69,3 +69,6 @@ Quản lý thư mục và tập tin cục bộ, nhập từ Tệp, chia sẻ, t�
 
 ## V3.4 — Package Library (candidate)
 - Local searchable library of .sangfile files, category, favorites, notes and thumbnails, Files import and export/share, existing preview/restore and last verification time in current session. CI pending.
+
+## V3.5 — Safe Data Replacement (candidate)
+- Shared and Workspace replacement UI: before/after snippets, hashes, explicit confirmation, verified backups, persistent per-operation recovery journal and conflict-aware restore. More restrictive document format checks. Three new regression tests; CI pending.
