@@ -18,7 +18,7 @@ jobs:
       - name: Build for iPhone
         run: |
           set -euo pipefail
-          xcodebuild -project SangFilePro.xcodeproj -target SangFilePro -configuration Release -sdk iphoneos \
+          xcodebuild -project SangFilePro.xcodeproj -scheme SangFilePro -configuration Release -sdk iphoneos \
             IPHONEOS_DEPLOYMENT_TARGET=16.0 ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CONFIGURATION_BUILD_DIR="$PWD/build" build
@@ -29,11 +29,11 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' build/SangFilePro.app/Info.plist
           mkdir -p Payload
           ditto build/SangFilePro.app Payload/SangFilePro.app
-          zip -qry SangFilePro-iOS16-unsigned.ipa Payload
-          unzip -t SangFilePro-iOS16-unsigned.ipa
+          zip -qry SangFilePro-V1.1-iOS16-unsigned.ipa Payload
+          unzip -t SangFilePro-V1.1-iOS16-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: SangFilePro-iOS16-unsigned
-          path: SangFilePro-iOS16-unsigned.ipa
+          name: SangFilePro-V1.1-iOS16-unsigned
+          path: SangFilePro-V1.1-iOS16-unsigned.ipa
           if-no-files-found: error
           retention-days: 14

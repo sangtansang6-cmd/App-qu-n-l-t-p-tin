@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import QuickLook
 import UIKit
+import ZIPFoundation
 
 @main struct SangFileProApp: App {
     var body: some Scene { WindowGroup { HomeView() } }
@@ -107,7 +108,7 @@ struct HomeView: View {
             FilesView(store:store).tabItem { Label("Tập tin",systemImage:"folder") }
             FavoritesView(store:store).tabItem { Label("Yêu thích",systemImage:"star") }
             StorageView(store:store).tabItem { Label("Dung lượng",systemImage:"internaldrive") }
-            NavigationStack { List { Section("Ứng dụng") { LabeledContent("Phiên bản",value:"1.0"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
+            NavigationStack { List { Section("Ứng dụng") { LabeledContent("Phiên bản",value:"1.1"); LabeledContent("Yêu cầu",value:"iOS 16+"); Text("Tệp được lưu cục bộ trong Workspace. Chia sẻ qua ứng dụng Tệp hoặc bảng chia sẻ iOS.") }; Section("Quyền riêng tư") { Label("Không gửi tập tin lên máy chủ",systemImage:"lock.shield"); Text("Không truy cập vùng dữ liệu riêng của ứng dụng khác.") } }.navigationTitle("Cài đặt") }.tabItem { Label("Cài đặt",systemImage:"gearshape") }
         }.tint(.blue).alert("SangFile Pro",isPresented:Binding(get:{store.message != nil},set:{if !$0 {store.message = nil}})) { Button("OK") {store.message = nil} } message: { Text(store.message ?? "") }
     }
 }
@@ -129,12 +130,15 @@ struct FilesView: View {
     @State private var editing: Entry? = nil
     @State private var sharing: Entry? = nil
     @State private var sort = "Tên"
+    @State private var archivePreview: Entry? = nil
+    @State private var busy = false
     var visible: [Entry] { let e = store.entries.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }; switch sort { case "Dung lượng": return e.sorted {$0.bytes > $1.bytes}; case "Ngày": return e.sorted {($0.date ?? .distantPast) > ($1.date ?? .distantPast)}; default: return e } }
     var body: some View {
         NavigationStack {
             VStack(spacing:0) {
                 HStack { Button { store.back() } label: { Image(systemName:"chevron.left").frame(width:44,height:44) }.disabled(store.folder == store.root); VStack(alignment:.leading) { Text("WORKSPACE").font(.caption2.weight(.semibold)).foregroundColor(.secondary); Text("/" + store.relative(store.folder)).font(.subheadline).lineLimit(1) }; Spacer(); Text("\(store.entries.count) mục").font(.caption).foregroundColor(.secondary) }.padding(.horizontal,12)
-                fileList
+                if busy { ProgressView("Đang xử lý tập tin…").padding() }
+                fileList.disabled(busy)
             }.navigationTitle("SangFile Pro").searchable(text:$query,prompt:"Tìm trong thư mục").toolbar {
                 ToolbarItem(placement:.navigationBarLeading) { Menu { Picker("Sắp xếp",selection:$sort) { ForEach(["Tên","Dung lượng","Ngày"],id:\.self) {Text($0)} }; Button("Về thư mục gốc") {store.go(store.root)}; Button("Làm mới") {store.refresh()} } label:{Image(systemName:"ellipsis.circle")} }
                 ToolbarItem(placement:.navigationBarTrailing) { Menu { Button {importing = true} label:{Label("Nhập từ Tệp",systemImage:"square.and.arrow.down")}; Button {beginName(true)} label:{Label("Thư mục mới",systemImage:"folder.badge.plus")}; Button {beginName(false)} label:{Label("Tập tin mới",systemImage:"doc.badge.plus")}; if store.clipboard != nil {Button {store.paste()} label:{Label("Dán vào đây",systemImage:"doc.on.clipboard")}} } label:{Image(systemName:"plus.circle.fill").font(.title2)} }
@@ -144,14 +148,16 @@ struct FilesView: View {
             .sheet(item:$preview) { QuickPreview(url:$0.url) }
             .sheet(item:$sharing) { ShareView(url:$0.url) }
             .sheet(item:$editing) { TextEditorView(item:$0,store:store) }
+            .sheet(item:$archivePreview) { ArchiveBrowser(item:$0) }
         }.onAppear {store.refresh()}
     }
     private var fileList: some View {
         List {
-                    if visible.isEmpty { VStack(spacing:10) { Image(systemName:"folder").font(.system(size:42)).foregroundColor(.secondary); Text(query.isEmpty ? "Thư mục trống" : "Không tìm thấy tệp").font(.headline); if query.isEmpty { Button("Nhập tập tin") { importing = true } } }.frame(maxWidth:.infinity).padding(.vertical,36).listRowSeparator(.hidden) }
+                    if visible.isEmpty { VStack(spacing:10) { Image(systemName:"folder").font(.system(size:42)).foregroundColor(.secondary); Text(query.isEmpty ? "Thư mục trống" : "Không tìm thấy tệp").font(.headline); if query.isEmpty { Text("Nhập ZIP, IPA, PDF hoặc tài liệu từ ứng dụng Tệp.").font(.subheadline).foregroundColor(.secondary).multilineTextAlignment(.center); Button { importing = true } label: { Label("Nhập tập tin",systemImage:"square.and.arrow.down") }.buttonStyle(.borderedProminent).tint(.blue); Button("Tạo thư mục mới") { beginName(true) }.buttonStyle(.borderless) } }.frame(maxWidth:.infinity).padding(.vertical,36).listRowSeparator(.hidden) }
                     ForEach(visible) { item in
-                        Button { if item.folder { store.go(item.url); query = "" } else { preview = item } } label: { FileRow(item:item) }.buttonStyle(.plain).contextMenu {
+                        Button { if item.folder { store.go(item.url); query = "" } else if isArchive(item) { archivePreview = item } else { preview = item } } label: { FileRow(item:item) }.buttonStyle(.plain).contextMenu {
                             if !item.folder { Button { preview = item } label: {Label("Xem trước",systemImage:"eye")}; if canEdit(item) {Button { editing = item } label:{Label("Chỉnh sửa văn bản",systemImage:"square.and.pencil")}}; Button {sharing = item} label:{Label("Chia sẻ",systemImage:"square.and.arrow.up")} }
+                            archiveActions(item)
                             Button { store.favorite(item.url) } label: {Label(store.favorites.contains(store.relative(item.url)) ? "Bỏ yêu thích" : "Yêu thích",systemImage:"star")}
                             Button { store.clipboard = item.url; store.moving = false } label:{Label("Sao chép",systemImage:"doc.on.doc")}
                             Button { store.clipboard = item.url; store.moving = true } label:{Label("Di chuyển",systemImage:"folder")}
@@ -160,6 +166,36 @@ struct FilesView: View {
                         }.swipeActions(edge:.trailing,allowsFullSwipe:false) { Button(role:.destructive) {deleting = item} label:{Label("Xóa",systemImage:"trash")} }
                     }
                 }.listStyle(.plain).refreshable {store.refresh()}
+    }
+    func isArchive(_ item: Entry) -> Bool { !item.folder && ["zip","ipa"].contains(item.url.pathExtension.lowercased()) }
+    @ViewBuilder private func archiveActions(_ item: Entry) -> some View {
+        if isArchive(item) {
+            Button { archivePreview = item } label: { Label("Xem nội dung ZIP / IPA",systemImage:"archivebox") }
+            Button { runArchive(item,extract:true) } label: { Label("Giải nén vào thư mục mới",systemImage:"folder.badge.plus") }
+        }
+        Button { runArchive(item,extract:false) } label: { Label("Nén thành ZIP",systemImage:"archivebox") }
+    }
+    private func runArchive(_ item: Entry, extract: Bool) {
+        guard !busy, store.valid(item.url), store.valid(store.folder) else { return }
+        let source = item.url
+        let name = extract ? source.deletingPathExtension().lastPathComponent + "-Extracted" : item.name + ".zip"
+        let destination = store.unique(store.folder,name)
+        busy = true
+        let workspace = store
+        DispatchQueue.global(qos:.userInitiated).async {
+            let result: Result<Void, Error> = Result {
+                if extract { try ArchiveTools.unpack(source,to:destination) }
+                else { try ArchiveTools.pack(source,to:destination) }
+            }
+            DispatchQueue.main.async {
+                busy = false
+                workspace.refresh()
+                switch result {
+                case .success: workspace.message = (extract ? "Đã giải nén: " : "Đã nén: ") + destination.lastPathComponent
+                case .failure(let error): workspace.message = "Không thể xử lý: " + error.localizedDescription
+                }
+            }
+        }
     }
     func beginName(_ folder: Bool) {renameItem = nil; newFolder = folder; draft = folder ? "Thư mục mới" : "untitled.txt"; promptTitle = folder ? "Thư mục mới" : "Tập tin mới"; naming = true}
     func canEdit(_ item: Entry) -> Bool { ["txt","json","xml","plist","html","css","js","md","csv","log","yaml","yml","swift","mobileconfig"].contains(item.url.pathExtension.lowercased()) && item.bytes <= 2_000_000 }
@@ -194,4 +230,158 @@ struct ShareView: UIViewControllerRepresentable {
     let url:URL
     func makeUIViewController(context:Context)->UIActivityViewController {UIActivityViewController(activityItems:[url],applicationActivities:nil)}
     func updateUIViewController(_ controller:UIActivityViewController,context:Context) {}
+}
+
+
+enum ArchiveProblem: LocalizedError {
+    case invalidPath, tooLarge, damaged, unsupported
+    var errorDescription: String? {
+        switch self {
+        case .invalidPath: return "Đường dẫn không an toàn hoặc mục trùng lặp."
+        case .tooLarge: return "Vượt giới hạn 512 MB hoặc 5.000 mục của phiên bản này."
+        case .damaged: return "Tệp nén bị lỗi hoặc không khớp mã kiểm tra."
+        case .unsupported: return "Không hỗ trợ liên kết tượng trưng hoặc loại tệp đặc biệt."
+        }
+    }
+}
+enum ArchiveTools {
+    static let limit: UInt64 = 512 * 1024 * 1024
+    static let maxEntries = 5000
+    static func safeParts(_ path: String) throws -> [String] {
+        guard !path.hasPrefix("/"), !path.contains("\\"), !path.contains("\0"), !path.contains(":") else { throw ArchiveProblem.invalidPath }
+        let parts = path.split(separator:"/",omittingEmptySubsequences:false).map(String.init)
+        var clean = parts
+        if clean.last == "" { clean.removeLast() }
+        guard !clean.isEmpty, clean.count <= 64, clean.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else { throw ArchiveProblem.invalidPath }
+        return clean
+    }
+    static func pack(_ source: URL, to destination: URL) throws {
+        let fm = FileManager.default
+        let keys: Set<URLResourceKey> = [.isRegularFileKey,.isDirectoryKey,.isSymbolicLinkKey,.fileSizeKey]
+        var count = 0
+        var total: UInt64 = 0
+        func check(_ u: URL) throws {
+            let v = try u.resourceValues(forKeys:keys)
+            guard v.isSymbolicLink != true, v.isDirectory == true || v.isRegularFile == true else { throw ArchiveProblem.unsupported }
+            count += 1
+            if v.isRegularFile == true { total += UInt64(max(0,v.fileSize ?? 0)) }
+            guard count <= maxEntries, total <= limit else { throw ArchiveProblem.tooLarge }
+        }
+        try check(source)
+        if let list = fm.enumerator(at:source,includingPropertiesForKeys:Array(keys)) {
+            for case let u as URL in list { try check(u) }
+        }
+        let temporary = destination.deletingLastPathComponent().appendingPathComponent(".sangfile-\(UUID().uuidString).zip")
+        defer { try? fm.removeItem(at:temporary) }
+        try fm.zipItem(at:source,to:temporary,shouldKeepParent:true,compressionMethod:.deflate)
+        try fm.moveItem(at:temporary,to:destination)
+    }
+    static func unpack(_ source: URL,to destination: URL) throws {
+        let fm = FileManager.default
+        let archive = try Archive(url:source,accessMode:.read)
+        let staging = destination.deletingLastPathComponent().appendingPathComponent(".sangfile-\(UUID().uuidString)",isDirectory:true)
+        try fm.createDirectory(at:staging,withIntermediateDirectories:false)
+        defer { try? fm.removeItem(at:staging) }
+        var total: UInt64 = 0
+        var count = 0
+        var seen = Set<String>()
+        for e in archive {
+            count += 1
+            guard count <= maxEntries, e.uncompressedSize <= limit - total else { throw ArchiveProblem.tooLarge }
+            guard e.type != .symlink else { throw ArchiveProblem.unsupported }
+            let parts = try safeParts(e.path)
+            let key = parts.joined(separator:"/").precomposedStringWithCanonicalMapping.lowercased()
+            guard seen.insert(key).inserted else { throw ArchiveProblem.invalidPath }
+            let target = parts.reduce(staging) { $0.appendingPathComponent($1) }
+            if e.type == .directory {
+                try fm.createDirectory(at:target,withIntermediateDirectories:true)
+                continue
+            }
+            try fm.createDirectory(at:target.deletingLastPathComponent(),withIntermediateDirectories:true)
+            guard !fm.fileExists(atPath:target.path), fm.createFile(atPath:target.path,contents:nil) else { throw ArchiveProblem.invalidPath }
+            let handle = try FileHandle(forWritingTo:target)
+            defer { try? handle.close() }
+            var written: UInt64 = 0
+            let checksum = try archive.extract(e) { data in
+                let n = UInt64(data.count)
+                guard n <= limit - total, n <= e.uncompressedSize - written else { throw ArchiveProblem.tooLarge }
+                try handle.write(contentsOf:data)
+                total += n; written += n
+            }
+            guard written == e.uncompressedSize, checksum == e.checksum else { throw ArchiveProblem.damaged }
+        }
+        try fm.moveItem(at:staging,to:destination)
+    }
+    struct Listing {
+        var paths: [String] = []
+        var metadata: [String:String] = [:]
+        var bytes: UInt64 = 0
+    }
+    static func inspect(_ url: URL) throws -> Listing {
+        let archive = try Archive(url:url,accessMode:.read)
+        var listing = Listing()
+        for e in archive {
+            guard listing.paths.count < maxEntries, e.uncompressedSize <= UInt64.max - listing.bytes else { throw ArchiveProblem.tooLarge }
+            listing.paths.append(e.path)
+            listing.bytes += e.uncompressedSize
+            let parts = e.path.split(separator:"/")
+            if listing.metadata.isEmpty && e.type == .file && parts.count == 3 && parts.first == "Payload" && parts[1].hasSuffix(".app") && parts.last == "Info.plist" && e.uncompressedSize <= 1024*1024 {
+                var data = Data()
+                let checksum = try archive.extract(e) { chunk in
+                    guard chunk.count <= 1024*1024 - data.count else { throw ArchiveProblem.tooLarge }
+                    data.append(chunk)
+                }
+                guard checksum == e.checksum else { throw ArchiveProblem.damaged }
+                if let dict = try PropertyListSerialization.propertyList(from:data,options:[],format:nil) as? [String:Any] {
+                    for (key,label) in [("CFBundleDisplayName","Tên ứng dụng"),("CFBundleName","Tên bundle"),("CFBundleIdentifier","Bundle ID"),("CFBundleShortVersionString","Phiên bản"),("CFBundleVersion","Build"),("MinimumOSVersion","iOS tối thiểu")] {
+                        if let v = dict[key] { listing.metadata[label] = String(describing:v) }
+                    }
+                }
+            }
+        }
+        return listing
+    }
+}
+struct ArchiveBrowser: View {
+    let item: Entry
+    @Environment(\.dismiss) private var dismiss
+    @State private var listing: ArchiveTools.Listing? = nil
+    @State private var error: String? = nil
+    @State private var search = ""
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let result = listing {
+                    List {
+                        Section("Thông tin") {
+                            LabeledContent("Số mục",value:String(result.paths.count))
+                            LabeledContent("Dung lượng nén",value:sizeText(item.bytes))
+                            LabeledContent("Dung lượng gốc",value:sizeText(Int64(clamping:result.bytes)))
+                            ForEach(result.metadata.keys.sorted(),id:\.self) { key in
+                                LabeledContent(key,value:result.metadata[key] ?? "")
+                            }
+                        }
+                        Section("Nội dung") {
+                            ForEach(Array(result.paths.enumerated()).filter { search.isEmpty || $0.element.localizedCaseInsensitiveContains(search) },id:\.offset) { row in
+                                Text(row.element).font(.system(.footnote,design:.monospaced)).textSelection(.enabled)
+                            }
+                        }
+                    }.searchable(text:$search,prompt:"Tìm trong gói")
+                } else if let error = error {
+                    Text(error).padding()
+                } else {
+                    ProgressView("Đang đọc nội dung…")
+                }
+            }.navigationTitle(item.name).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Đóng") { dismiss() } } }
+        }.onAppear {
+            guard listing == nil, error == nil else { return }
+            DispatchQueue.global(qos:.userInitiated).async {
+                let result = Result { try ArchiveTools.inspect(item.url) }
+                DispatchQueue.main.async {
+                    switch result { case .success(let value): listing = value; case .failure(let issue): error = issue.localizedDescription }
+                }
+            }
+        }
+    }
 }
