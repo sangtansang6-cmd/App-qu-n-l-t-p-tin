@@ -126,7 +126,7 @@ enum DataPackages {
         guard !selected.isEmpty else { throw PackageError.empty }
         guard WorkbenchFiles.within(destination,root),try WorkbenchFiles.kind(destination) == .typeDirectory else { throw PackageError.invalid }
         let stage = fm.temporaryDirectory.appendingPathComponent("SangFilePackage-"+UUID().uuidString,isDirectory:true)
-        try fm.createDirectory(at:stage,withIntermediateDirectories:false)
+        try fm.createDirectory(at:stage,withIntermediateDirectories:false,attributes:password == nil ? nil : [.protectionKey:FileProtectionType.complete])
         defer { try? fm.removeItem(at:stage) }
         let container = stage.appendingPathComponent("SangFilePackage",isDirectory:true)
         let payload = container.appendingPathComponent("Data",isDirectory:true)
@@ -150,7 +150,9 @@ enum DataPackages {
             let bytes = try PackageCipher.readBounded(plain,limit:PackageCipher.maxPlainBytes)
             let encrypted = try PackageCipher.seal(bytes,password:password)
             // Unique destination chosen above; fail rather than overwrite if it now exists.
-            try encrypted.write(to:target,options:[.withoutOverwriting,.completeFileProtection])
+            let sealed = stage.appendingPathComponent("sealed.sangfile")
+            try encrypted.write(to:sealed,options:[.atomic,.completeFileProtection])
+            try fm.moveItem(at:sealed,to:target)
         } else {
             try ArchiveTools.pack(container,to:target)
         }
@@ -161,7 +163,7 @@ enum DataPackages {
     }
     static func inspect(_ archive:URL,root:URL,restore:Bool = false,password:String? = nil) throws -> PackageManifest {
         guard WorkbenchFiles.within(archive,root),try WorkbenchFiles.kind(archive) == .typeRegular else { throw PackageError.invalid }
-        let stage = fm.temporaryDirectory.appendingPathComponent("SangFileVerify-"+UUID().uuidString,isDirectory:true)
+        var stage = fm.temporaryDirectory.appendingPathComponent("SangFileVerify-"+UUID().uuidString,isDirectory:true)
         defer { try? fm.removeItem(at:stage) }
         let scratch = fm.temporaryDirectory.appendingPathComponent("SangFileDecrypt-"+UUID().uuidString,isDirectory:true)
         defer { try? fm.removeItem(at:scratch) }
@@ -171,6 +173,7 @@ enum DataPackages {
             let encrypted = try PackageCipher.readBounded(archive,limit:PackageCipher.maxPlainBytes+52)
             let plain = try PackageCipher.open(encrypted,password:password)
             try fm.createDirectory(at:scratch,withIntermediateDirectories:false,attributes:[.protectionKey:FileProtectionType.complete])
+            stage = scratch.appendingPathComponent("Extracted",isDirectory:true)
             input = scratch.appendingPathComponent("payload.zip")
             try plain.write(to:input,options:[.atomic,.completeFileProtection])
         }
