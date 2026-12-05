@@ -411,4 +411,40 @@ final class LegacyWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try PackageCipher.open(Data(a.prefix(20)),password:password))
         XCTAssertThrowsError(try PackageCipher.seal(plain,password:"short"))
     }
+
+    func testPackageLibraryCatalogAndSearch() throws {
+        let sub = folder.appendingPathComponent("Nested",isDirectory:true)
+        try fm.createDirectory(at:sub,withIntermediateDirectories:false)
+        let package = sub.appendingPathComponent("Example.sangfile")
+        let txt = folder.appendingPathComponent("ignored.txt")
+        try Data("unverified package".utf8).write(to:package)
+        try Data("ignore".utf8).write(to:txt)
+        let scan = PackageLibraryIndex.scan(root:folder)
+        XCTAssertEqual(scan.0.count,1)
+        XCTAssertEqual(scan.0.first?.relativePath,"Nested/Example.sangfile")
+        let item = try XCTUnwrap(scan.0.first)
+        var note = PackageAnnotation()
+        note.title = "My Package"; note.author = "Example Author"; note.category = "Archive"; note.favorite = true
+        let annotations = [item.id:LibraryAnnotationRecord(stamp:item.stamp,annotation:note)]
+        let catalog = folder.appendingPathComponent("catalog.json")
+        try PackageLibraryIndex.save(annotations,to:catalog)
+        let persisted = try PackageLibraryIndex.load(catalog)
+        XCTAssertEqual(PackageLibraryIndex.annotation(item,persisted),note)
+        XCTAssertEqual(PackageLibraryIndex.matching(scan.0,annotations:persisted,query:"example author",category:"Archive",favoritesOnly:true).count,1)
+        XCTAssertTrue(PackageLibraryIndex.matching(scan.0,annotations:persisted,query:"other",category:"",favoritesOnly:false).isEmpty)
+        try Data("changed length".utf8).write(to:package)
+        let changed = try XCTUnwrap(PackageLibraryIndex.scan(root:folder).0.first)
+        XCTAssertEqual(PackageLibraryIndex.annotation(changed,persisted),PackageAnnotation())
+    }
+
+    func testPackageLibraryRejectsInvalidAnnotationsAndPreservesCatalog() throws {
+        let catalog = folder.appendingPathComponent("catalog.json")
+        try PackageLibraryIndex.save([:],to:catalog)
+        var note = PackageAnnotation()
+        note.cover = Data(repeating:0,count:65537)
+        XCTAssertThrowsError(try PackageLibraryIndex.save(["a":LibraryAnnotationRecord(stamp:"test",annotation:note)],to:catalog))
+        XCTAssertTrue(try PackageLibraryIndex.load(catalog).isEmpty)
+        try Data("corrupt JSON".utf8).write(to:catalog)
+        XCTAssertThrowsError(try PackageLibraryIndex.load(catalog))
+    }
 }
