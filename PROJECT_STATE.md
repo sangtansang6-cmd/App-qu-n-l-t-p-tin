@@ -69,3 +69,5 @@ V3.5.1 merged 049ef26efcce59f919aa7142d9f7f999d3a8bf0a; CI 47488662929 passed 49
 V3.7 candidate feature/v3.7-storage-optimization is based on V3.6 candidate e2a3dae0cd8baf534498c1e5a075334f2e5d7291; do not merge until V3.6 is green/merged and V3.7 CI passes. Storage inventory, duplicate protections and tests added. V3.8 follows validation.
 
 V3.6 merged 4f5867a483db36d867aa9653e1ffce2880bc2d51; CI 47492712984 passed 53/53 and artifact 15921637070. V3.8 candidate feature/v3.8-dragon-signature based on V3.7 candidate bd4ce60ccee7abd6356818874515e4b18cab7ae9. Do not merge before V3.7 and V3.8 CI pass; retarget main after V3.7. V3.9 follows validation.
+
+V3.9 candidate feature/v3.9-dragon-performance is based on V3.8 candidate 7da67e4099c30597d9a88219f87b0fc720a9a00f. Merge sequentially only after V3.7, V3.8, V3.9 pass CI and their predecessors are merged. V4.0 follows full regression and release audit.
